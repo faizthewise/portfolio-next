@@ -1,6 +1,5 @@
 import { useEffect, useRef, useState } from "react";
 import {
-  getPhotoOriginalKey,
   getStyledPhotoAsset,
   getStyledPhotoKey,
   isMissingPhotoObject,
@@ -13,15 +12,14 @@ type ThumbnailResult =
   | { status: "missing" | "error" };
 
 const workers = 3;
-const batchTimeout = 20_000;
 
-export function usePhotoThumbnails(
-  requests: SharedPhotoAssetRequest[],
-  onMissing: (originalKey: string) => void
-) {
+export function usePhotoThumbnails(requests: SharedPhotoAssetRequest[]) {
   const [results, setResults] = useState<ReadonlyMap<string, ThumbnailResult>>(
     () => new Map()
   );
+  const latestResults = useRef(results);
+  const [attempt, setAttempt] = useState(0);
+
   // Firestore can emit identical rows again as snapshot metadata changes.
   const entries = requests.map((request) => ({
     key: getStyledPhotoKey(request, "thumbnail"),
@@ -33,67 +31,64 @@ export function usePhotoThumbnails(
 
   useEffect(() => {
     const entries = latestEntries.current;
-    const pending = entries.filter(({ key }) => !results.has(key));
-    if (pending.length === 0) return;
+    if (!entries.length) return;
 
+    const retained = new Map<string, ThumbnailResult>();
+    for (const { key } of entries) {
+      const result = latestResults.current.get(key);
+      if (result) retained.set(key, result);
+    }
+    if (retained.size !== latestResults.current.size) {
+      latestResults.current = retained;
+      setResults(retained);
+    }
+
+    const pending = entries.filter(({ key }) => !retained.has(key));
     let active = true;
     let next = 0;
-    const batch = new Map<string, ThumbnailResult>();
-
-    function publish() {
-      if (!active) return;
-      active = false;
-      window.clearTimeout(deadline);
-      const verified = new Map<string, ThumbnailResult>();
-      for (const { key, request } of entries) {
-        const result = results.get(key) ??
-          batch.get(key) ?? { status: "error" };
-        verified.set(key, result);
-        if (batch.get(key)?.status === "missing") {
-          onMissing(getPhotoOriginalKey(request));
-        }
-      }
-      setResults(verified);
-    }
 
     async function prepare() {
       while (active && next < pending.length) {
         const { key, request } = pending[next++];
+        let result: ThumbnailResult;
         try {
           const asset = await getStyledPhotoAsset(request, "thumbnail");
-          if (active) batch.set(key, { status: "ready", asset });
+          result = { status: "ready", asset };
         } catch (error) {
-          if (active) {
-            batch.set(key, {
-              status: isMissingPhotoObject(error) ? "missing" : "error",
-            });
-          }
+          result = {
+            status: isMissingPhotoObject(error) ? "missing" : "error",
+          };
         }
+        if (!active) return;
+        const verified = new Map(latestResults.current).set(key, result);
+        latestResults.current = verified;
+        setResults(verified);
       }
     }
 
-    const deadline = window.setTimeout(publish, batchTimeout);
-    void Promise.all(
-      Array.from({ length: Math.min(workers, pending.length) }, prepare)
-    ).then(publish);
+    for (let worker = 0; worker < Math.min(workers, pending.length); worker++) {
+      void prepare();
+    }
     return () => {
       active = false;
-      window.clearTimeout(deadline);
     };
-  }, [signature, results, onMissing]);
+  }, [signature, attempt]);
+
+  function retry() {
+    const verified = new Map(
+      Array.from(latestResults.current).filter(
+        ([, result]) => result.status !== "error"
+      )
+    );
+    latestResults.current = verified;
+    setResults(verified);
+    setAttempt((current) => current + 1);
+  }
 
   return {
     results,
     checking: entries.some(({ key }) => !results.has(key)),
     failed: entries.some(({ key }) => results.get(key)?.status === "error"),
-    retry: () =>
-      setResults(
-        (current) =>
-          new Map(
-            Array.from(current).filter(
-              ([, result]) => result.status !== "error"
-            )
-          )
-      ),
+    retry,
   };
 }

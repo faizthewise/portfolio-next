@@ -182,7 +182,7 @@ export function MemoryGalleryPhotos({
             {status === "ready" && (
               <>
                 {count} {count === 1 ? "photo" : "photos"}
-                {hasMore && " loaded"}
+                {(hasMore || loadingMore) && " loaded"}
               </>
             )}
           </p>

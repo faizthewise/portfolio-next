@@ -2,13 +2,14 @@ import { getApps, initializeApp } from "firebase/app";
 import { connectFirestoreEmulator, getFirestore } from "firebase/firestore";
 import { connectAuthEmulator, getAuth, signInAnonymously } from "firebase/auth";
 import { connectStorageEmulator, getStorage } from "firebase/storage";
+import { WEDDING_STORAGE_BUCKET } from "./memoriesPhotoPreview";
 
 // Public web configuration. Firestore rules control access to wedding data.
 const firebaseConfig = {
   apiKey: "AIzaSyCBE7ZgJ1pufv8mlHquq-lyEuxZVRRzaTQ",
   authDomain: "jemputan-kahwin-6bd29.firebaseapp.com",
   projectId: "jemputan-kahwin-6bd29",
-  storageBucket: "jemputan-kahwin-6bd29.firebasestorage.app",
+  storageBucket: WEDDING_STORAGE_BUCKET,
   messagingSenderId: "594355925255",
   appId: "1:594355925255:web:f3cbb7e152691ad1ba95a2",
 };

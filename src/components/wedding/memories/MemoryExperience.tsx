@@ -325,10 +325,7 @@ export function MemoryExperience({
     checking: checkingThumbnails,
     failed: photoPreviewFailed,
     retry: retryPhotoPreviews,
-  } = usePhotoThumbnails(
-    gridItems.map(({ request }) => request),
-    hideMissingPhoto
-  );
+  } = usePhotoThumbnails(gridItems.map(({ request }) => request));
   const availableItems = gridItems.flatMap((item): GridPhoto[] => {
     const result = photoThumbnails.get(
       getStyledPhotoKey(item.request, "thumbnail")
@@ -1489,7 +1486,7 @@ export function MemoryExperience({
           success={photoSuccess}
           qrHref={memoryPath(side, "qr")}
         >
-          {renderSharedPhotos(availableItems, myHasMore)}
+          {renderSharedPhotos(availableItems, myHasMore || checkingThumbnails)}
         </MemoryAlbum>
       ) : isGallery ? (
         <MemoryGallery
@@ -1529,7 +1526,7 @@ export function MemoryExperience({
             >
               {renderSharedPhotos(
                 galleryPhotos,
-                showPersonalPhotos ? myHasMore : hasMore
+                (showPersonalPhotos ? myHasMore : hasMore) || checkingThumbnails
               )}
             </MemoryGalleryPhotos>
           )}

@@ -1,7 +1,11 @@
-import { getBlob, ref } from "firebase/storage";
+import { getBlob, getMetadata, ref } from "firebase/storage";
 import { useCallback, useEffect, useState } from "react";
 import { getWeddingStorage } from "./firebase";
 import { renderWeddingPhoto, type PhotoFilm } from "./memoriesRender";
+import {
+  isWeddingPhotoOriginal,
+  WEDDING_PHOTO_THUMBNAIL_SIZE,
+} from "./memoriesPhotoPreview";
 import {
   resolveWeddingPhotoTime,
   resolveWeddingPhotoTimeFallback,
@@ -33,7 +37,6 @@ type AssetState = {
   status: "loading" | "ready" | "error" | "missing";
 };
 
-const thumbnailSize = 400;
 const fullSize = 4096;
 const megabyte = 1024 * 1024;
 
@@ -166,17 +169,43 @@ function getOriginal(
   return read;
 }
 
-function withTimeout<T>(operation: Promise<T>, milliseconds: number) {
-  let timer: number;
-  const deadline = new Promise<never>((_resolve, reject) => {
-    timer = window.setTimeout(
-      () => reject(new Error("Photo request timed out")),
-      milliseconds
+function getThumbnailSource(
+  request: SharedPhotoAssetRequest
+): Promise<Original> {
+  const key = getPhotoOriginalKey(request);
+  const existing = originals.get(key) ?? pendingOriginals.get(key);
+  if (existing) return Promise.resolve(existing);
+  if (!isWeddingPhotoOriginal(request.originalPath)) {
+    return getOriginal(request, "thumbnail");
+  }
+
+  return scheduleRead("thumbnail", async () => {
+    // Verify that the source still exists before using any CDN-cached preview.
+    const { generation } = await getMetadata(
+      ref(getWeddingStorage(), request.originalPath)
     );
+    const query = new URLSearchParams({
+      path: request.originalPath,
+      generation,
+    });
+    const response = await fetch(`/api/wedding-photo-thumbnail?${query}`);
+    if (response.headers.get("X-Wedding-Photo-Missing") === "1") {
+      throw Object.assign(new Error("The photo is no longer available."), {
+        code: "storage/object-not-found",
+      });
+    }
+    if (!response.ok || response.headers.get("Content-Type") !== "image/jpeg") {
+      throw new Error("Could not retrieve a photo thumbnail.");
+    }
+    const captureHeader = response.headers.get("X-Wedding-Capture-Time");
+    return {
+      blob: await response.blob(),
+      captureTime: captureHeader ? Number(captureHeader) : undefined,
+    };
+  }).catch((error: unknown) => {
+    if (isMissingPhotoObject(error)) throw error;
+    return getOriginal(request, "thumbnail");
   });
-  return Promise.race([operation, deadline]).finally(() =>
-    window.clearTimeout(timer)
-  );
 }
 
 async function renderAsset(
@@ -191,7 +220,7 @@ async function renderAsset(
     image.decoding = "async";
     image.src = source;
     try {
-      await withTimeout(image.decode(), 6000);
+      await image.decode();
     } catch (error) {
       originals.delete(getPhotoOriginalKey(request));
       throw error;
@@ -206,7 +235,7 @@ async function renderAsset(
       coupleNames: request.coupleNames,
       time: resolvedTime.time,
       thumbnail,
-      maxDimension: thumbnail ? thumbnailSize : fullSize,
+      maxDimension: thumbnail ? WEDDING_PHOTO_THUMBNAIL_SIZE : fullSize,
     });
     const { width, height } = canvas;
     const blob = await encodePhoto(canvas, thumbnail ? 0.84 : 0.92);
@@ -249,9 +278,13 @@ export function getStyledPhotoAsset(
   const pending = pendingAssets.get(key);
   if (pending) return pending;
 
-  // A caller can retry after its deadline while the original read stays shared
-  // until Firebase settles it. Only available originals enter the canvas queue.
-  const job = withTimeout(getOriginal(request, variant), 12000)
+  // Firebase owns the retry lifecycle. Large originals can complete long after
+  // other photos, especially while sharing a mobile connection.
+  const source =
+    variant === "thumbnail"
+      ? getThumbnailSource(request)
+      : getOriginal(request, "full");
+  const job = source
     .then((original) =>
       scheduleRender(variant, () => renderAsset(request, variant, original))
     )

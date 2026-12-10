@@ -110,7 +110,7 @@ function AlbumPhotos({
         <p role="status">
           {photoStatus === "ready" &&
             `${photoCount} shared ${photoCount === 1 ? "photo" : "photos"}${
-              hasMore ? " loaded" : ""
+              hasMore || loadingMore ? " loaded" : ""
             }`}
         </p>
       </div>
