@@ -10,7 +10,7 @@ export const MEMORY_PUBLIC_ALBUMS: Record<
     dateLabel: "28 November 2026",
   },
   groom: {
-    slug: "faiz-harossa",
+    slug: "faiz-harissa",
     coupleNames: "Faiz & Harissa",
     dateLabel: "27 December 2026",
   },

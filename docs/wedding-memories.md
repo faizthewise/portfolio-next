@@ -75,7 +75,7 @@ images, and exports, but not over the live camera feed.
    Run it where Application Default Credentials are authorized for the project,
    replacing `OWNER_AUTH_UID` with the dedicated account UID. Sign out and back
    in at `/wedding-memories/harissa-faiz/dashboard` or
-   `/wedding-memories/faiz-harossa/dashboard` so Firebase refreshes the claim.
+   `/wedding-memories/faiz-harissa/dashboard` so Firebase refreshes the claim.
    The dashboard rejects accounts without the claim.
    Firebase documents the [Admin SDK custom-claims flow](https://firebase.google.com/docs/auth/admin/custom-claims).
 
@@ -115,7 +115,7 @@ images, and exports, but not over the live camera feed.
 
 6. Publish the updated Firestore and Storage rules, indexes, and deploy the site
    through its existing host. The public guest albums are
-   `/wedding-memories/harissa-faiz` and `/wedding-memories/faiz-harossa`. No
+   `/wedding-memories/harissa-faiz` and `/wedding-memories/faiz-harissa`. No
    Firebase CLI deploy, hosting registration, or live project changes were
    performed during implementation. The Firebase CLI
    publish command is:
