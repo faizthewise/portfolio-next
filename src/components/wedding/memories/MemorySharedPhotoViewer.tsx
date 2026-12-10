@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import type { WeddingInvitationDetails } from "@/lib/wedding/invitations";
 import type { MemoryPhoto } from "@/lib/wedding/memories";
 import {
   getStyledPhotoAsset,
@@ -36,6 +37,7 @@ const dateSources = {
 };
 
 export function useMemoryPhotoViewer({
+  theme,
   scope,
   backgroundRef,
   favoriteIds,
@@ -44,6 +46,7 @@ export function useMemoryPhotoViewer({
   missingPhotoKeys,
   onMissing,
 }: {
+  theme: WeddingInvitationDetails["theme"];
   scope: string;
   backgroundRef: RefObject<HTMLElement>;
   favoriteIds: string[];
@@ -193,6 +196,7 @@ export function useMemoryPhotoViewer({
     viewer: visible && (
       <SharedPhotoViewer
         key={visible.token}
+        theme={theme}
         session={visible}
         backgroundRef={backgroundRef}
         favoriteIds={favoriteIds}
@@ -210,6 +214,7 @@ export function useMemoryPhotoViewer({
 }
 
 function SharedPhotoViewer({
+  theme,
   session,
   backgroundRef,
   favoriteIds,
@@ -220,6 +225,7 @@ function SharedPhotoViewer({
   onChange,
   onClose,
 }: {
+  theme: WeddingInvitationDetails["theme"];
   session: ViewerSession;
   backgroundRef: RefObject<HTMLElement>;
   favoriteIds: string[];
@@ -285,6 +291,7 @@ function SharedPhotoViewer({
 
   return (
     <MemoryPhotoViewer
+      theme={theme}
       photoId={photo.id}
       guestName={photo.guestName}
       dateLabel={dateLabel}

@@ -21,12 +21,18 @@
   );
   grid-template-rows: auto minmax(0, 1fr);
   overflow: hidden;
-  border: 1px solid #887a5c55;
+  border: 1px solid var(--camera-tray-divider, #887a5c55);
   border-bottom: 0;
   border-radius: 1.1rem 1.1rem 0 0;
   background: var(--camera-panel, #faf8f3);
   color: var(--camera-panel-ink, #34483a);
   box-shadow: 0 -1rem 3rem #0005;
+}
+
+[data-memory-theme="songket"] .draft-tray {
+  --camera-tray-accent: #411924;
+  --camera-tray-divider: #d4b98b;
+  --camera-tray-outline: #8b6836;
 }
 
 .draft-header {
@@ -35,7 +41,7 @@
   justify-content: space-between;
   gap: 1rem;
   padding: 0.75rem 1rem;
-  border-bottom: 1px solid #887a5c44;
+  border-bottom: 1px solid var(--camera-tray-divider, #887a5c44);
 }
 
 .draft-header h2 {
@@ -59,7 +65,7 @@
   height: 44px;
   flex: 0 0 auto;
   place-items: center;
-  border: 1px solid #887a5c70;
+  border: 1px solid var(--camera-tray-outline, #887a5c70);
   border-radius: 50%;
   background: transparent;
   color: var(--camera-panel-ink, #34483a);
@@ -191,7 +197,7 @@
   align-items: center;
   gap: 0.65rem;
   padding: 0.55rem;
-  border: 1px solid #887a5c55;
+  border: 1px solid var(--camera-tray-divider, #887a5c55);
   border-radius: 0.75rem;
 }
 
@@ -255,7 +261,7 @@
   justify-content: center;
   gap: 0.4rem;
   padding: 0.5rem 0.8rem;
-  border: 1px solid #887a5c80;
+  border: 1px solid var(--camera-tray-outline, #887a5c80);
   border-radius: 99px;
   background: transparent;
   color: var(--camera-panel-ink, #34483a);
@@ -267,7 +273,7 @@
 .tray-button-primary {
   border-color: var(--camera-tray-accent);
   background: var(--camera-tray-accent);
-  color: #faf8f3;
+  color: var(--camera-panel, #faf8f3);
 }
 
 .tray-danger {

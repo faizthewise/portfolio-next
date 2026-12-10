@@ -1,10 +1,12 @@
 import { ChevronLeft, ChevronRight, Download, Heart, X } from "lucide-react";
 import { useEffect, useId, useRef, type RefObject } from "react";
 import { createPortal } from "react-dom";
+import type { WeddingInvitationDetails } from "@/lib/wedding/invitations";
 
 import styles from "./MemoryPhotoViewer.module.css";
 
 type MemoryPhotoViewerProps = {
+  theme: WeddingInvitationDetails["theme"];
   photoId: string;
   guestName: string;
   dateLabel?: string;
@@ -43,6 +45,7 @@ function browserIsZoomed() {
 }
 
 export function MemoryPhotoViewer({
+  theme,
   photoId,
   guestName,
   dateLabel,
@@ -131,6 +134,7 @@ export function MemoryPhotoViewer({
       className={styles.viewer}
       aria-labelledby={dialogTitleId}
       data-overlay-layer="photo-lightbox"
+      data-memory-theme={theme}
       onTouchStartCapture={(event) => {
         if (event.touches.length > 1) touchStart.current = undefined;
       }}

@@ -24,8 +24,8 @@
   gap: 0.25rem 0.625rem;
   padding: 0.25rem 0.75rem;
   border-radius: 0.75rem;
-  background: var(--upload-surface, #edf0e7);
-  color: var(--upload-color, #405b46);
+  background: var(--upload-surface, var(--memory-songket-blush, #edf0e7));
+  color: var(--upload-color, var(--memory-songket-primary, #405b46));
   font-size: 0.875rem;
   line-height: 1.4;
 }
@@ -35,14 +35,14 @@
 }
 
 .active {
-  --upload-surface: #edf0e7;
-  --upload-color: #405b46;
+  --upload-surface: var(--memory-songket-blush, #edf0e7);
+  --upload-color: var(--memory-songket-primary, #405b46);
 }
 
 .ready,
 .waiting {
-  --upload-surface: #f5efe0;
-  --upload-color: #80601d;
+  --upload-surface: var(--memory-songket-paper, #f5efe0);
+  --upload-color: var(--memory-songket-accent, #80601d);
 }
 
 .failed {

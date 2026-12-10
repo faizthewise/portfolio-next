@@ -1,23 +1,40 @@
 /* stylelint-disable selector-class-pattern -- Keep CSS Module names consistent with the guest components. */
 
+.homePage[data-memory-theme="songket"],
+.galleryPage[data-memory-theme="songket"],
+.identityPanel[data-memory-theme="songket"] {
+  --memory-songket-ivory: #fff9ed;
+  --memory-songket-primary: #572330;
+  --memory-songket-hover: #411924;
+  --memory-songket-pressed: #241019;
+  --memory-songket-accent: #77552f;
+  --memory-songket-blush: #eadbd8;
+  --memory-songket-paper: #f4ebdd;
+  --memory-songket-ink: #45252c;
+  --memory-songket-muted: #6b584f;
+  --memory-songket-gold: #b49155;
+  --memory-songket-border: #ddcbb5;
+  --memory-songket-control-border: #8b6836;
+}
+
 .homePage,
 .galleryPage,
 .identityPanel,
 .guestNav,
 .albumUtility {
-  --memory-ivory: #faf8f3;
-  --memory-white: #fff;
-  --memory-sage: #405b46;
-  --memory-sage-hover: #354c3a;
-  --memory-sage-pressed: #2d4232;
-  --memory-botanical: #60775e;
-  --memory-soft-sage: #edf0e7;
-  --memory-linen: #f1ece2;
-  --memory-ink: #34483a;
-  --memory-muted: #637064;
-  --memory-gold: #b29b76;
-  --memory-border: #dfdfd5;
-  --memory-control-border: #7b8977;
+  --memory-ivory: var(--memory-songket-ivory, #faf8f3);
+  --memory-white: var(--memory-songket-ivory, #fff);
+  --memory-sage: var(--memory-songket-primary, #405b46);
+  --memory-sage-hover: var(--memory-songket-hover, #354c3a);
+  --memory-sage-pressed: var(--memory-songket-pressed, #2d4232);
+  --memory-botanical: var(--memory-songket-accent, #60775e);
+  --memory-soft-sage: var(--memory-songket-blush, #edf0e7);
+  --memory-linen: var(--memory-songket-paper, #f1ece2);
+  --memory-ink: var(--memory-songket-ink, #34483a);
+  --memory-muted: var(--memory-songket-muted, #637064);
+  --memory-gold: var(--memory-songket-gold, #b29b76);
+  --memory-border: var(--memory-songket-border, #dfdfd5);
+  --memory-control-border: var(--memory-songket-control-border, #7b8977);
   --memory-sans: system-ui, sans-serif;
   --memory-serif: var(--memory-editorial, Georgia, serif);
   --memory-script: var(--memory-signature, "Brush Script MT", cursive);
@@ -31,6 +48,10 @@
   font-family: var(--memory-sans);
   color: var(--memory-ink);
   background: var(--memory-ivory);
+}
+
+.homePage[data-memory-theme="songket"] {
+  background-image: url("/images/songket-paper-grain.svg");
 }
 
 /* Keep the last gallery control above the fixed guest navigation. */
@@ -83,6 +104,19 @@
   right: 0;
   background-position: right top;
   mask-image: linear-gradient(215deg, #000 8%, transparent 68%);
+}
+
+[data-memory-theme="songket"] .hero::before,
+[data-memory-theme="songket"] .hero::after {
+  background-image: url("/images/songket-interior-corner-v2.webp");
+  background-position: left top;
+  background-size: 315px auto;
+  mask-image: linear-gradient(135deg, #000 12%, transparent 75%);
+  opacity: 0.82;
+}
+
+[data-memory-theme="songket"] .hero::after {
+  transform: scaleX(-1);
 }
 
 .eyebrow,
@@ -241,6 +275,10 @@ a.albumUtility {
   line-height: 1.25;
 }
 
+:where([data-memory-theme="songket"]) .primaryAction:enabled {
+  background-image: url("/images/songket-weave-muted.svg");
+}
+
 .secondaryAction {
   min-height: 48px;
   border-color: var(--memory-control-border);
@@ -346,6 +384,11 @@ a.albumUtility {
   background: var(--memory-ivory);
 }
 
+[data-memory-theme="songket"] .guestNav {
+  border-top-color: var(--memory-gold);
+  background-image: url("/images/songket-paper-grain.svg");
+}
+
 .guestNav[hidden] {
   display: none;
 }
@@ -404,6 +447,10 @@ a.albumUtility {
   border-radius: 24px 24px 0 0;
   color: var(--memory-ink);
   font-family: var(--memory-sans);
+}
+
+.identityPanel[data-memory-theme="songket"] {
+  background-image: url("/images/songket-paper-grain.svg");
 }
 
 .identityPanel header {

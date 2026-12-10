@@ -1,7 +1,11 @@
 .viewer {
   --viewer-ivory: #f7f3e8;
-  --viewer-sage: #b4bfb0;
-  --viewer-background: #171b17;
+  --viewer-muted: #b4bfb0;
+  --viewer-stage: #171b17;
+  --viewer-background: var(--viewer-stage);
+  --viewer-accent: var(--viewer-ivory);
+  --viewer-accent-ink: #263c2a;
+  --viewer-thumbnail: #2b332b;
 
   position: fixed;
   inset: 0;
@@ -21,6 +25,15 @@
   color: var(--viewer-ivory);
   font-family: var(--memory-sans, system-ui, sans-serif);
   overscroll-behavior: contain;
+}
+
+.viewer[data-memory-theme="songket"] {
+  --viewer-ivory: #fff9ed;
+  --viewer-muted: #e4cdbf;
+  --viewer-background: #241019;
+  --viewer-accent: #e8d4a1;
+  --viewer-accent-ink: #411924;
+  --viewer-thumbnail: #411924;
 }
 
 .viewer[open] {
@@ -89,7 +102,7 @@
 }
 
 .attribution span {
-  color: var(--viewer-sage);
+  color: var(--viewer-muted);
   font-size: 0.75rem;
 }
 
@@ -99,7 +112,7 @@
   align-items: center;
   justify-content: center;
   gap: 6px;
-  color: var(--viewer-sage);
+  color: var(--viewer-muted);
 }
 
 .counter {
@@ -124,6 +137,7 @@
   min-block-size: 0;
   place-items: center;
   margin-block: 3px 6px;
+  background: var(--viewer-stage);
 }
 
 .stage img {
@@ -135,7 +149,7 @@
 
 .stage p,
 .footer p {
-  color: var(--viewer-sage);
+  color: var(--viewer-muted);
   font-size: 0.875rem;
   line-height: 1.35;
 }
@@ -180,14 +194,14 @@
   padding: 0;
   border: 1px solid transparent;
   border-radius: 6px;
-  background: #2b332b;
+  background: var(--viewer-thumbnail);
   color: inherit;
   opacity: 0.7;
   cursor: pointer;
 }
 
 .filmstrip button[aria-current="true"] {
-  border-color: var(--viewer-ivory);
+  border-color: var(--viewer-accent);
   opacity: 1;
 }
 
@@ -218,8 +232,8 @@
   padding: 8px 16px;
   border: 0;
   border-radius: 12px;
-  background: var(--viewer-ivory);
-  color: #263c2a;
+  background: var(--viewer-accent);
+  color: var(--viewer-accent-ink);
   font: inherit;
   font-weight: 600;
   cursor: pointer;
@@ -231,7 +245,7 @@
 }
 
 .viewer button:focus-visible {
-  outline: 2px solid var(--viewer-ivory);
+  outline: 2px solid var(--viewer-accent);
   outline-offset: 2px;
 }
 

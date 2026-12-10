@@ -1,12 +1,12 @@
 .screen {
-  --camera-background: #191d19;
+  --camera-stage: #191d19;
+  --camera-background: var(--camera-stage);
   --camera-surface: #303630;
   --camera-text: #faf8f3;
   --camera-muted: #bfc6bd;
   --camera-accent: #a7bb9b;
   --camera-brand: #60775e;
   --camera-track: #484f47;
-  --camera-border: #d8d9d2;
   --camera-panel: #faf8f3;
   --camera-panel-ink: #34483a;
 
@@ -19,6 +19,19 @@
   color: var(--camera-text);
   font-family: system-ui, sans-serif;
   inset: 0;
+}
+
+.screen[data-memory-theme="songket"] {
+  --camera-background: #241019;
+  --camera-surface: #411924;
+  --camera-text: #fff9ed;
+  --camera-muted: #e4cdbf;
+  --camera-accent: #e8d4a1;
+  --camera-brand: #572330;
+  --camera-track: #795659;
+  --camera-panel: #fff9ed;
+  --camera-panel-ink: #45252c;
+  --camera-shutter-ring: var(--camera-accent);
 }
 
 .dialog,
@@ -106,7 +119,7 @@
 .stage {
   position: relative;
   overflow: hidden;
-  background: var(--camera-background);
+  background: var(--camera-stage);
   grid-area: stage;
 }
 
@@ -199,7 +212,7 @@
   width: 76px;
   height: 76px;
   padding: 4px;
-  border: 2px solid var(--camera-text);
+  border: 2px solid var(--camera-shutter-ring, var(--camera-text));
   border-radius: 50%;
   transition: transform 120ms ease;
 }
@@ -232,7 +245,7 @@
 }
 
 .state-overlay[data-exhausted="true"] {
-  background: color-mix(in srgb, var(--camera-background) 85%, transparent);
+  background: color-mix(in srgb, var(--camera-stage) 85%, transparent);
 }
 
 .state-panel {

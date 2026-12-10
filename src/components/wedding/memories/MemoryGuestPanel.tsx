@@ -166,6 +166,7 @@ export function MemoryGuestPanel({
     >
       <section
         ref={dialog}
+        data-memory-theme={theme}
         className={`${contribution?.panel ?? styles.guestPanel} ${
           styles[`panel-${theme}`]
         } ${className ?? ""}`}

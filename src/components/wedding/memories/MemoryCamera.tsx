@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { WeddingInvitationDetails } from "@/lib/wedding/invitations";
 import { MEMORY_HASHTAG, type MemorySettings } from "@/lib/wedding/memories";
 import { resolveWeddingPhotoTime } from "@/lib/wedding/memoriesPhotoTime";
 import {
@@ -40,6 +41,7 @@ import { MemoryCameraTray } from "./MemoryCameraTray";
 import styles from "./MemoryCameraControls.module.css";
 
 type CameraProps = {
+  theme: WeddingInvitationDetails["theme"];
   coupleNames: string;
   remaining: number;
   photoLimit: number;
@@ -81,6 +83,7 @@ export function MemoryCamera(props: CameraProps) {
 }
 
 function CameraSurface({
+  theme,
   coupleNames,
   remaining,
   photoLimit,
@@ -729,7 +732,7 @@ function CameraSurface({
     : cameraProblem ?? (ready ? "ready" : "unavailable");
 
   return (
-    <div className={styles.screen}>
+    <div className={styles.screen} data-memory-theme={theme}>
       <section
         ref={dialog}
         className={styles.dialog}

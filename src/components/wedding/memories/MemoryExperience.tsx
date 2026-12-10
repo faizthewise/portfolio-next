@@ -1347,6 +1347,7 @@ export function MemoryExperience({
   }
   const photoViewer = useMemoryPhotoViewer({
     scope: `${eventId}:${page}:${isGallery ? galleryTab : albumTab}`,
+    theme: event.theme,
     backgroundRef: mainRef,
     favoriteIds,
     isFavoritePending,
@@ -1419,6 +1420,7 @@ export function MemoryExperience({
   return (
     <main
       ref={mainRef}
+      data-memory-theme={event.theme}
       tabIndex={-1}
       className={`${
         isGallery
@@ -1799,6 +1801,7 @@ export function MemoryExperience({
       {cameraOpen && (
         <MemoryCamera
           coupleNames={coupleNames}
+          theme={event.theme}
           remaining={quotaState === "ready" ? remainingPhotos : 0}
           photoLimit={PHOTO_LIMIT}
           quotaKnown={quotaState === "ready"}

@@ -15,6 +15,10 @@
   font-family: var(--memory-sans);
 }
 
+.page[data-memory-theme="songket"] {
+  background-image: url("/images/songket-paper-grain.svg");
+}
+
 .header {
   position: relative;
   isolation: isolate;
@@ -49,6 +53,21 @@
   right: 0;
   background-position: right top;
   mask-image: linear-gradient(215deg, currentcolor 5%, transparent 72%);
+}
+
+[data-memory-theme="songket"] .header::before,
+[data-memory-theme="songket"] .header::after {
+  /* Reserve room for the centered hashtag and the gap on each side. */
+  width: clamp(0px, calc((100% - 13.75rem) / 2), min(23%, 112px));
+  background-image: url("/images/songket-interior-corner-v2.webp");
+  background-position: left top;
+  background-size: min(285px, 365%) auto;
+  mask-image: linear-gradient(135deg, #000 12%, transparent 75%);
+  opacity: 0.8;
+}
+
+[data-memory-theme="songket"] .header::after {
+  transform: scaleX(-1);
 }
 
 .cover {
@@ -147,6 +166,10 @@
 .tab[aria-selected="true"] {
   color: var(--memory-sage);
   font-weight: 700;
+}
+
+[data-memory-theme="songket"] .tab[aria-selected="true"] {
+  background: var(--memory-soft-sage);
 }
 
 .tab[aria-selected="true"]::after {
