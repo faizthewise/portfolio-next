@@ -124,3 +124,197 @@ test("offline and missing-media states stay separate from recoverable failures",
   assert.ok(!display.detail.includes("Saved on this device"));
   assert.equal(canResumePhotoUpload(missing), false);
 });
+
+test("multiple photos retain independent transfer and acknowledgement phases", () => {
+  const jobs = [
+    { id: "first", kind: "photo", ...status("Confirming photo upload") },
+    { id: "second", kind: "photo", ...status("Uploading photo") },
+    { id: "failed", kind: "photo", ...status("Needs retry") },
+    { id: "voice", kind: "audio", status: "Uploading audio" },
+  ];
+  const live = ["first", "second", "voice"];
+  assert.deepEqual(getHomeUploadCounts(jobs, live, true).active, {
+    photo: 2,
+    audio: 1,
+  });
+  assert.equal(
+    getPhotoUploadState(jobs[0], 100, true, true).progress,
+    undefined
+  );
+  assert.equal(getPhotoUploadState(jobs[1], 24, true, true).progress, 24);
+  assert.deepEqual(
+    getHomeUploadCounts(jobs.slice(1), live.slice(1), true).active,
+    {
+      photo: 1,
+      audio: 1,
+    }
+  );
+  assert.deepEqual(getHomeUploadCounts(jobs.slice(2), ["voice"], true).active, {
+    photo: 0,
+    audio: 1,
+  });
+  assert.equal(
+    getPhotoUploadState(jobs[2], undefined, false, true).canRetry,
+    true
+  );
+});
+
+function mountUploadScreen(props) {
+  const code = ts.transpileModule(
+    fs.readFileSync(
+      "src/components/wedding/memories/MemoryPhotoUploadScreen.tsx",
+      "utf8"
+    ),
+    {
+      compilerOptions: {
+        module: ts.ModuleKind.CommonJS,
+        target: ts.ScriptTarget.ES2022,
+        jsx: ts.JsxEmit.ReactJSX,
+      },
+    }
+  ).outputText;
+  const effects = [];
+  const listeners = new Map();
+  class Element {
+    isConnected = true;
+    focus() {
+      this.focused = true;
+    }
+  }
+  const previous = new Element();
+  const dialog = Object.assign(new Element(), {
+    showModal() {
+      this.open = true;
+    },
+    close() {
+      this.open = false;
+    },
+  });
+  const jsx = (type, props) => ({ type, props });
+  const dependencies = {
+    react: {
+      useRef: () => ({ current: dialog }),
+      useEffect: (effect) => effects.push(effect),
+    },
+    "react-dom": { createPortal: (child) => child },
+    "react/jsx-runtime": { jsx, jsxs: jsx },
+    "./MemoryPhotoUploadScreen.module.css": { default: {} },
+  };
+  const host = {
+    addEventListener(type, handler, capture) {
+      assert.equal(capture, true);
+      listeners.set(type, handler);
+    },
+    removeEventListener(type, handler, capture) {
+      assert.equal(capture, true);
+      assert.equal(listeners.get(type), handler);
+      listeners.delete(type);
+    },
+  };
+  const module = { exports: {} };
+  new Function(
+    "module",
+    "exports",
+    "require",
+    "document",
+    "window",
+    "HTMLElement",
+    code
+  )(
+    module,
+    module.exports,
+    (name) => dependencies[name],
+    { activeElement: previous, body: {} },
+    host,
+    Element
+  );
+  const tree = module.exports.MemoryPhotoUploadScreen(props);
+  const cleanup = effects.map((effect) => effect());
+  return {
+    tree,
+    cleanup: () => cleanup.forEach((dispose) => dispose()),
+    dialog,
+    previous,
+    listeners,
+  };
+}
+
+function elements(node, type) {
+  if (!node || typeof node !== "object") return [];
+  if (Array.isArray(node))
+    return node.flatMap((child) => elements(child, type));
+  return [
+    ...(node.type === type ? [node] : []),
+    ...elements(node.props?.children, type),
+  ];
+}
+
+test("the upload screen announces preparation and shows actual per-photo progress", () => {
+  const { tree, cleanup } = mountUploadScreen({
+    preparing: true,
+    jobs: [{ id: "first", status: "Uploading…", percent: 42 }],
+  });
+  assert.equal(tree.type, "dialog");
+  assert.match(JSON.stringify(tree), /Keep this tab open/);
+  assert.match(JSON.stringify(tree), /Preparing your photos/);
+  assert.match(JSON.stringify(tree), /Uploading/);
+  const progress = elements(tree, "progress");
+  assert.deepEqual(
+    progress.map((bar) => bar.props.value),
+    [42]
+  );
+  assert.ok(
+    elements(tree, "div").some(
+      ({ props }) => props.role === "status" && props["aria-live"] === "polite"
+    )
+  );
+  cleanup();
+});
+
+test("confirmation stays indeterminate and multiple photos have a live count", () => {
+  const confirming = mountUploadScreen({
+    preparing: false,
+    jobs: [{ id: "first", status: "Confirming upload…" }],
+  });
+  assert.match(JSON.stringify(confirming.tree), /Confirming upload/);
+  assert.equal(elements(confirming.tree, "progress")[0].props.value, undefined);
+  confirming.cleanup();
+  const multiple = mountUploadScreen({
+    preparing: false,
+    jobs: [
+      { id: "first", status: "Confirming upload…" },
+      { id: "second", status: "Uploading…", percent: 24 },
+    ],
+  });
+  assert.match(JSON.stringify(multiple.tree), /photos being shared/);
+  assert.equal(elements(multiple.tree, "progress").length, 0);
+  multiple.cleanup();
+});
+
+test("the upload screen blocks Escape and native cancel, then closes and restores focus", () => {
+  const { tree, cleanup, dialog, previous, listeners } = mountUploadScreen({
+    preparing: true,
+    jobs: [],
+  });
+  assert.equal(dialog.open, true);
+  assert.equal(dialog.focused, true);
+  let prevented = 0;
+  let stopped = 0;
+  const event = {
+    key: "Escape",
+    preventDefault() {
+      prevented++;
+    },
+    stopImmediatePropagation() {
+      stopped++;
+    },
+  };
+  listeners.get("keydown")(event);
+  tree.props.onCancel(event);
+  assert.equal(prevented, 2);
+  assert.equal(stopped, 1);
+  cleanup();
+  assert.equal(dialog.open, false);
+  assert.equal(listeners.size, 0);
+  assert.equal(previous.focused, true);
+});

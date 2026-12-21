@@ -88,6 +88,7 @@ import {
   MemoryGalleryVoices,
   MemoryGalleryWishes,
 } from "./MemoryGalleryMessages";
+import { MemoryPhotoUploadScreen } from "./MemoryPhotoUploadScreen";
 import { MemoryGuestHub } from "./MemoryGuestHub";
 import { MemoryGuestNav } from "./MemoryGuestNav";
 import { MemoryHomeUploadStatus } from "./MemoryHomeUploadStatus";
@@ -206,7 +207,12 @@ export function MemoryExperience({
   const [identityIntent, setIdentityIntent] = useState<IdentityIntent>();
   const [nameDraft, setNameDraft] = useState("");
   const [addingFiles, setAddingFiles] = useState(false);
+  const [preparingPhotos, setPreparingPhotos] = useState(false);
+  const [activePhotoIds, setActivePhotoIds] = useState<string[]>([]);
   const [online, setOnline] = useState(true);
+  const protectingPhotos =
+    preparingPhotos || (online && activePhotoIds.length > 0);
+  const voicePanelOpen = guestPanel === "voice";
   const [confirmedPhotoCount, setConfirmedPhotoCount] = useState(0);
   const [quotaSnapshot, setQuotaSnapshot] = useState<{
     eventId: typeof eventId;
@@ -399,6 +405,7 @@ export function MemoryExperience({
     completedUploads.current.clear();
     setProgress({});
     setActiveUploadIds([]);
+    setActivePhotoIds([]);
     setLocalPhotoDrafts([]);
     setGuestUid("");
     setPhotoCount(0);
@@ -755,7 +762,7 @@ export function MemoryExperience({
   };
 
   useEffect(() => {
-    if (!protectingContribution) return;
+    if (!protectingContribution && !protectingPhotos) return;
     const { href } = window.location;
     const entry = window.history.state;
     router.beforePopState(() => {
@@ -763,7 +770,7 @@ export function MemoryExperience({
       // while the guest resolves the same confirmation as the Close action.
       if (window.location.href !== href)
         window.history.pushState(entry, "", href);
-      requestContributionBack.current?.();
+      if (!protectingPhotos) requestContributionBack.current?.();
       return false;
     });
     function guardDocumentExit(event: BeforeUnloadEvent) {
@@ -775,7 +782,7 @@ export function MemoryExperience({
       router.beforePopState(() => true);
       window.removeEventListener("beforeunload", guardDocumentExit);
     };
-  }, [protectingContribution, router]);
+  }, [protectingContribution, protectingPhotos, router]);
 
   function saveIdentity(nextName: string) {
     const savedName = nextName.trim();
@@ -861,6 +868,7 @@ export function MemoryExperience({
     setCameraUploadError("");
     clearPhotoSuccess();
     photoBatchRef.current = true;
+    setPreparingPhotos(true);
     try {
       const approved = await approveCameraPhotoDrafts(
         selected.map((draft) => draft.id),
@@ -875,6 +883,7 @@ export function MemoryExperience({
         ...rows.filter((row) => !approvedIds.has(row.id)),
         ...approved,
       ]);
+      setPreparingPhotos(false);
       const results = await Promise.all(approved.map((job) => uploadJob(job)));
       return {
         uploaded: results.filter((result) => result === "uploaded").length,
@@ -883,6 +892,7 @@ export function MemoryExperience({
       };
     } finally {
       photoBatchRef.current = false;
+      setPreparingPhotos(false);
     }
   }
   async function processFiles(files: File[]) {
@@ -902,6 +912,7 @@ export function MemoryExperience({
     }
     clearPhotoSuccess();
     photoBatchRef.current = true;
+    setPreparingPhotos(true);
     setAddingFiles(true);
     const jobs: UploadJob[] = [];
     const failures: string[] = [];
@@ -916,10 +927,12 @@ export function MemoryExperience({
       if (!activeRef.current) return;
       setQueue((rows) => [...rows, ...jobs]);
       if (failures.length) setError(failures.join(" "));
+      setPreparingPhotos(false);
       if (navigator.onLine)
         await Promise.all(jobs.map((job) => uploadJob(job)));
     } finally {
       photoBatchRef.current = false;
+      setPreparingPhotos(false);
       if (activeRef.current) setAddingFiles(false);
     }
   }
@@ -937,7 +950,10 @@ export function MemoryExperience({
       if (inFlightRef.current.has(job.id)) return "active";
       inFlightRef.current.add(job.id);
       if (isCurrentEvent()) {
-        if (job.kind === "photo") setCameraUploadError("");
+        if (job.kind === "photo") {
+          setCameraUploadError("");
+          setActivePhotoIds((ids) => [...ids, job.id]);
+        }
         setActiveUploadIds((ids) =>
           ids.includes(job.id) ? ids : [...ids, job.id]
         );
@@ -1020,8 +1036,11 @@ export function MemoryExperience({
         }
       } finally {
         inFlightRef.current.delete(job.id);
-        if (isCurrentEvent())
+        if (isCurrentEvent()) {
           setActiveUploadIds((ids) => ids.filter((id) => id !== job.id));
+          if (job.kind === "photo")
+            setActivePhotoIds((ids) => ids.filter((id) => id !== job.id));
+        }
       }
       return result;
     },
@@ -1044,7 +1063,7 @@ export function MemoryExperience({
     return uploadJob(job);
   }
   useEffect(() => {
-    if (!guestUid || quotaState === "loading") return;
+    if (!guestUid || quotaState === "loading" || voicePanelOpen) return;
     let cancelled = false;
     const resume = () => {
       if (!navigator.onLine) return;
@@ -1090,7 +1109,7 @@ export function MemoryExperience({
       cancelled = true;
       window.removeEventListener("online", reconnect);
     };
-  }, [side, eventId, guestUid, name, quotaState, uploadJob]);
+  }, [side, eventId, guestUid, name, quotaState, uploadJob, voicePanelOpen]);
   function setContributionPending(pending: boolean) {
     contributionBusyRef.current = pending;
     setContributionBusy(pending);
@@ -1732,6 +1751,11 @@ export function MemoryExperience({
           confirmation={contributionConfirmation}
           onClose={closeGuestPanel}
         >
+          {protectingPhotos && voicePanelOpen && (
+            <p role="status" className={styles.status}>
+              Photos are uploading. Keep this tab open until they are shared.
+            </p>
+          )}
           {sentContribution ? (
             <ContributionActions>
               {privateSuccess && (
@@ -1837,6 +1861,21 @@ export function MemoryExperience({
           onUploadDrafts={uploadCameraDrafts}
           onRetryUpload={retryCameraUpload}
           uploadError={cameraUploadError}
+        />
+      )}
+      {protectingPhotos && !voicePanelOpen && (
+        <MemoryPhotoUploadScreen
+          preparing={preparingPhotos}
+          jobs={activePhotoIds.map((id) => {
+            const job = queue.find((row) => row.id === id);
+            const state =
+              job && getPhotoUploadState(job, progress[id], true, true);
+            return {
+              id,
+              status: state?.status ?? "Preparing your photo…",
+              percent: state?.progress,
+            };
+          })}
         />
       )}
       {storageNotice && (
