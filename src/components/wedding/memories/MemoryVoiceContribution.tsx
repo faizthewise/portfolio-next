@@ -107,16 +107,17 @@ function RecordingControl({
 
 function RecordingPlayback({
   recording,
+  checkPlayback,
   active,
 }: {
   recording: VoiceRecording;
+  checkPlayback: Props["recorder"]["checkPlayback"];
   active: boolean;
 }) {
   const playerRef = useRef<HTMLAudioElement>(null);
   const [playing, setPlaying] = useState(false);
   const [failed, setFailed] = useState(false);
   const [currentTime, setCurrentTime] = useState(0);
-  const [mediaDuration, setMediaDuration] = useState(0);
   const [seekEnd, setSeekEnd] = useState(0);
 
   useEffect(() => {
@@ -125,13 +126,10 @@ function RecordingPlayback({
     return () => player?.pause();
   }, [active]);
 
-  const duration = mediaDuration || recording.durationMs / 1000;
+  const duration = recording.durationMs / 1000;
   const canSeek = !failed && seekEnd > 0;
 
   function syncPlayback(player: HTMLAudioElement) {
-    if (Number.isFinite(player.duration) && player.duration > 0) {
-      setMediaDuration(player.duration);
-    }
     setCurrentTime(player.currentTime);
     setSeekEnd(
       player.seekable.length > 0
@@ -152,6 +150,7 @@ function RecordingPlayback({
     if (player.error) player.load();
     void player.play().catch((error: unknown) => {
       if (!(error instanceof DOMException && error.name === "AbortError")) {
+        checkPlayback(recording.url, NaN, false);
         setFailed(true);
       }
     });
@@ -190,9 +189,18 @@ function RecordingPlayback({
         <audio
           ref={playerRef}
           src={recording.url}
-          preload="metadata"
+          preload="auto"
+          onCanPlay={(event) =>
+            checkPlayback(recording.url, event.currentTarget.duration, true)
+          }
+          onPlaying={(event) =>
+            checkPlayback(recording.url, event.currentTarget.duration, true)
+          }
           onLoadedMetadata={(event) => syncPlayback(event.currentTarget)}
-          onDurationChange={(event) => syncPlayback(event.currentTarget)}
+          onDurationChange={(event) => {
+            checkPlayback(recording.url, event.currentTarget.duration);
+            syncPlayback(event.currentTarget);
+          }}
           onProgress={(event) => syncPlayback(event.currentTarget)}
           onTimeUpdate={(event) => syncPlayback(event.currentTarget)}
           onPlay={() => setPlaying(true)}
@@ -201,7 +209,13 @@ function RecordingPlayback({
             setPlaying(false);
             syncPlayback(event.currentTarget);
           }}
-          onError={() => {
+          onError={(event) => {
+            checkPlayback(recording.url, NaN, false);
+            console.warn("Voice preview failed", {
+              code: event.currentTarget.error?.code,
+              type: recording.blob.type,
+              bytes: recording.blob.size,
+            });
             setPlaying(false);
             setFailed(true);
           }}
@@ -247,6 +261,9 @@ function RecordingPlayback({
           </div>
         </div>
       </div>
+      {!failed && !recording.playable && (
+        <p role="status">Tap play to check your recording before sharing.</p>
+      )}
       {failed && (
         <p className={styles.playbackError} role="alert">
           Your message couldn&apos;t be played. Try playing it again or record a
@@ -303,6 +320,7 @@ export function MemoryVoiceContribution({
           <RecordingPlayback
             key={recording.url}
             recording={recording}
+            checkPlayback={recorder.checkPlayback}
             active={active && !busy}
           />
           {!destinationLocked && (
@@ -350,7 +368,10 @@ export function MemoryVoiceContribution({
       </fieldset>
       {recording && (
         <ContributionActions>
-          <ContributionPrimary disabled={!active || busy} onClick={onShare}>
+          <ContributionPrimary
+            disabled={!active || busy || !recording.playable}
+            onClick={onShare}
+          >
             {busy ? "Sharing your message…" : "Share message"}
           </ContributionPrimary>
         </ContributionActions>

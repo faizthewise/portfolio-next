@@ -1138,7 +1138,11 @@ export function MemoryExperience({
   }
 
   async function shareVoice() {
-    if (contributionBusyRef.current || !recorder.recording || !name.trim())
+    if (
+      contributionBusyRef.current ||
+      !recorder.recording?.playable ||
+      !name.trim()
+    )
       return;
     setContributionError("");
     if (!navigator.onLine) {

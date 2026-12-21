@@ -13,6 +13,23 @@ const audioTypes = [
   "audio/webm",
 ];
 
+function recordingType() {
+  const player = document.createElement("audio");
+  const ios =
+    /iPhone|iPad|iPod/.test(navigator.userAgent) ||
+    (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const candidates = ios
+    ? [
+        "audio/mp4;codecs=mp4a.40.2",
+        "audio/mp4",
+        ...audioTypes.filter((type) => type !== "audio/mp4"),
+      ]
+    : audioTypes;
+  return candidates.find(
+    (type) => MediaRecorder.isTypeSupported(type) && player.canPlayType(type)
+  );
+}
+
 const interrupted =
   "Your recording was interrupted. Tap the microphone to try again.";
 const invalid =
@@ -28,6 +45,7 @@ export type VoicePhase =
   | "review";
 
 export type VoiceRecording = {
+  playable: boolean;
   blob: Blob;
   url: string;
   durationMs: number;
@@ -42,14 +60,11 @@ type Capture = {
   timeout?: number;
   monitor?: number;
   removeTrackListeners?: () => void;
-  releasePreview?: () => void;
 };
 
 function releaseCapture(capture: Capture) {
   window.clearInterval(capture.monitor);
   window.clearTimeout(capture.timeout);
-  capture.releasePreview?.();
-  capture.releasePreview = undefined;
   capture.removeTrackListeners?.();
   capture.removeTrackListeners = undefined;
   if (capture.recorder) {
@@ -127,6 +142,7 @@ export function useMemoryVoiceRecorder(): {
   levels: readonly number[];
   recording?: VoiceRecording;
   error?: string;
+  checkPlayback: (url: string, duration: number, canPlay?: boolean) => void;
   start: () => void;
   stop: () => void;
   reset: () => void;
@@ -214,6 +230,29 @@ export function useMemoryVoiceRecorder(): {
     }
   }, [fail]);
 
+  function checkPlayback(url: string, duration: number, canPlay?: boolean) {
+    if (reviewUrlRef.current !== url) return;
+    const metadataMs = duration * 1000;
+    if (Number.isFinite(metadataMs) && metadataMs > limitMs + 500) {
+      console.warn("Voice recording exceeds duration limit", { metadataMs });
+      reset();
+      setError("Your recording is too long. Try a shorter message.");
+      return;
+    }
+
+    // A complete recording can have missing or indefinite duration metadata.
+    // Keep the capture timer in that case and wait for the player to decode audio.
+    const hasDuration = Number.isFinite(metadataMs) && metadataMs > 0;
+    if (!hasDuration && canPlay === undefined) return;
+    setRecording((current) => {
+      if (current?.url !== url) return current;
+      const durationMs = hasDuration
+        ? Math.min(metadataMs, limitMs)
+        : current.durationMs;
+      return { ...current, durationMs, playable: canPlay ?? current.playable };
+    });
+  }
+
   function start() {
     if (captureRef.current || reviewUrlRef.current) return;
     setError(undefined);
@@ -225,7 +264,7 @@ export function useMemoryVoiceRecorder(): {
       setError(unavailable);
       return;
     }
-    const mime = audioTypes.find((type) => MediaRecorder.isTypeSupported(type));
+    const mime = recordingType();
     if (!mime) {
       setError(unavailable);
       return;
@@ -313,8 +352,14 @@ export function useMemoryVoiceRecorder(): {
 
           releaseCapture(capture);
 
-          const blob = new Blob(chunks, { type: mime });
+          const type = chunks[0]?.type || recorder.mimeType || mime;
+          const blob = new Blob(chunks, { type });
           if (!blob.size || durationMs <= 0) {
+            console.warn("Empty voice capture", {
+              type,
+              bytes: blob.size,
+              durationMs,
+            });
             fail(capture, invalid);
             return;
           }
@@ -327,45 +372,18 @@ export function useMemoryVoiceRecorder(): {
           }
 
           try {
-            const preview = document.createElement("audio");
+            // Use the review player itself so a failed preload can be retried
+            // with a guest gesture without losing the original bytes.
             const url = URL.createObjectURL(blob);
             reviewUrlRef.current = url;
-            capture.releasePreview = () => {
-              preview.onloadedmetadata = null;
-              preview.onerror = null;
-              preview.removeAttribute("src");
-              preview.load();
-            };
-            preview.onloadedmetadata = () => {
-              if (captureRef.current !== capture) return;
-              const metadataMs = preview.duration * 1000;
-              if (
-                metadataMs !== Infinity &&
-                (!Number.isFinite(metadataMs) ||
-                  metadataMs <= 0 ||
-                  metadataMs > limitMs + 500)
-              ) {
-                fail(capture, invalid);
-                return;
-              }
-              // Streaming containers can report Infinity even for complete clips.
-              const actualMs = Number.isFinite(metadataMs)
-                ? Math.min(metadataMs, limitMs)
-                : durationMs;
-              releaseCapture(capture);
-              captureRef.current = undefined;
-              setElapsedMs(actualMs);
-              setRecording({ blob, url, durationMs: actualMs });
-              setPhase("review");
-            };
-            preview.onerror = () => fail(capture, invalid);
-            preview.preload = "metadata";
-            capture.timeout = window.setTimeout(
-              () => fail(capture, invalid),
-              recorderTimeoutMs
-            );
-            preview.src = url;
+            captureRef.current = undefined;
+            setRecording({ blob, url, durationMs, playable: false });
+            setPhase("review");
           } catch {
+            console.warn("Voice preview URL creation failed", {
+              type,
+              bytes: blob.size,
+            });
             fail(capture, invalid);
           }
         };
@@ -381,5 +399,15 @@ export function useMemoryVoiceRecorder(): {
     })();
   }
 
-  return { phase, elapsedMs, levels, recording, error, start, stop, reset };
+  return {
+    phase,
+    elapsedMs,
+    levels,
+    recording,
+    error,
+    checkPlayback,
+    start,
+    stop,
+    reset,
+  };
 }
