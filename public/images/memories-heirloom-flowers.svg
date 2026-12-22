@@ -1,0 +1,94 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="130" height="125" viewBox="0 0 130 125">
+  <defs>
+    <radialGradient id="petal" cx=".34" cy=".2" r=".94">
+      <stop stop-color="#fff"/>
+      <stop offset=".52" stop-color="#fffeff"/>
+      <stop offset=".82" stop-color="#e0edf5"/>
+      <stop offset="1" stop-color="#9cb8cc"/>
+    </radialGradient>
+    <radialGradient id="inner" cx=".28" cy=".13" r=".88">
+      <stop stop-color="#fffefa"/>
+      <stop offset=".48" stop-color="#fff"/>
+      <stop offset="1" stop-color="#aebfce"/>
+    </radialGradient>
+    <linearGradient id="leaf" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#c3cec0"/>
+      <stop offset=".36" stop-color="#929f8c"/>
+      <stop offset=".52" stop-color="#c0cbbd"/>
+      <stop offset="1" stop-color="#859582"/>
+    </linearGradient>
+    <radialGradient id="base">
+      <stop stop-color="#b5c3cf" stop-opacity=".34"/>
+      <stop offset="1" stop-color="#b5c3cf" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="shade" x="-30%" y="-30%" width="160%" height="170%">
+      <feDropShadow dx="0" dy="1.2" stdDeviation="1" flood-color="#748c9e" flood-opacity=".29"/>
+    </filter>
+    <path id="outer-petal" d="M0 4C-6 0-12-4-11-10c0-5 6-10 11-9 7-2 12 4 11 9C11-5 6 0 0 4Z" fill="url(#petal)" stroke="#dbe5eb" stroke-width=".45"/>
+    <path id="inner-petal" d="M0 3C-5 1-7-4-6-8c1-3 4-5 7-4 5 0 7 4 5 7C5-1 2 2 0 3Z" fill="url(#inner)" stroke="#d1dee6" stroke-width=".38"/>
+    <g id="bloom" filter="url(#shade)">
+      <use href="#outer-petal" transform="rotate(-12)"/>
+      <use href="#outer-petal" transform="rotate(51) scale(1.03)"/>
+      <use href="#outer-petal" transform="rotate(117) scale(.96 1.04)"/>
+      <use href="#outer-petal" transform="rotate(180)"/>
+      <use href="#outer-petal" transform="rotate(242) scale(1.08 1)"/>
+      <use href="#outer-petal" transform="rotate(305)"/>
+      <use href="#inner-petal" transform="rotate(18)"/>
+      <use href="#inner-petal" transform="rotate(87)"/>
+      <use href="#inner-petal" transform="rotate(151) scale(.92)"/>
+      <use href="#inner-petal" transform="rotate(223)"/>
+      <use href="#inner-petal" transform="rotate(290)"/>
+      <path d="M-3.2 2C-6-3-1-6 2-4C5-3 5 2 1 3C-1 4-3 3-3.2 2Z" fill="#f7f3e5" stroke="#b9cbd5" stroke-width=".42"/>
+      <path d="M-1.8-1.5C-.8-3 1.7-2.3 1.8-.5 1.7 1.3-.8 2-1.6.4" fill="none" stroke="#c3b38e" stroke-width=".55"/>
+    </g>
+    <path id="small-petal" d="M0 2C-4 0-7-5-4-8c2-2 6-2 8 0C7-4 4-1 0 2Z" fill="url(#petal)" stroke="#d4e2e9" stroke-width=".36"/>
+    <g id="floret" filter="url(#shade)">
+      <use href="#small-petal" transform="rotate(-9)"/>
+      <use href="#small-petal" transform="rotate(63)"/>
+      <use href="#small-petal" transform="rotate(135)"/>
+      <use href="#small-petal" transform="rotate(207)"/>
+      <use href="#small-petal" transform="rotate(279)"/>
+      <circle r="2.7" fill="#ddd0ae"/>
+      <circle cx="-.7" cy="-.7" r=".8" fill="#fff8e8"/>
+      <circle cx="1" cy=".5" r=".6" fill="#fff8e8"/>
+    </g>
+    <g id="sprig" fill="url(#leaf)" stroke="#919e89" stroke-width=".45">
+      <path d="M0 0Q-9-15 0-31" fill="none" stroke-width=".8"/>
+      <path d="M-4-10Q-24-11-25-25Q-10-25-4-10Z"/>
+      <path d="M-5-18Q-2-32 13-35Q15-23-5-18Z"/>
+      <path d="M-1-29Q-6-42 2-51Q11-40-1-29Z"/>
+    </g>
+    <g id="buds" stroke="#9ca997" stroke-width=".65">
+      <path d="M0 0Q2-20 13-30M4-17Q-7-31-11-34M9-25L6-39M5-19L20-22" fill="none"/>
+      <g fill="url(#petal)" stroke="#bdced8">
+        <ellipse cx="13" cy="-30" rx="3.6" ry="4.8" transform="rotate(26 13 -30)"/>
+        <ellipse cx="-11" cy="-34" rx="3" ry="4.1" transform="rotate(-37 -11 -34)"/>
+        <ellipse cx="6" cy="-39" rx="3.1" ry="4.5"/>
+        <ellipse cx="20" cy="-22" rx="3.8" ry="2.8" transform="rotate(-18 20 -22)"/>
+      </g>
+    </g>
+  </defs>
+  <ellipse cx="57" cy="111" rx="63" ry="12" fill="url(#base)"/>
+  <g fill="none" stroke="#92a18f" stroke-linecap="round" stroke-width="1">
+    <path d="M23 113Q28 73 10 36M41 113Q28 65 33 19M59 114Q76 74 99 65M58 111Q97 99 125 84M13 112Q4 87 4 64M45 111Q51 76 67 47"/>
+  </g>
+  <use href="#sprig" transform="translate(29 85) rotate(-16) scale(.88)"/>
+  <use href="#sprig" transform="translate(63 111) rotate(62) scale(.86)"/>
+  <use href="#sprig" transform="translate(82 110) rotate(58) scale(.7)"/>
+  <use href="#sprig" transform="translate(20 112) rotate(-35) scale(.62)"/>
+  <use href="#buds" transform="translate(24 83) rotate(-20) scale(.85)"/>
+  <use href="#buds" transform="translate(71 98) rotate(30) scale(.95)"/>
+  <use href="#buds" transform="translate(50 80) rotate(-3) scale(.86)"/>
+  <use href="#floret" transform="translate(14 63) rotate(14) scale(.7)"/>
+  <use href="#floret" transform="translate(33 43) rotate(47) scale(.82)"/>
+  <use href="#floret" transform="translate(67 61) rotate(-10) scale(.75)"/>
+  <use href="#floret" transform="translate(79 76) rotate(25) scale(.9)"/>
+  <use href="#bloom" transform="translate(21 86) rotate(-12) scale(.82)"/>
+  <use href="#bloom" transform="translate(44 76) rotate(29) scale(.89)"/>
+  <use href="#bloom" transform="translate(80 94) rotate(-9) scale(.83)"/>
+  <use href="#bloom" transform="translate(14 104) rotate(32) scale(.68)"/>
+  <use href="#bloom" transform="translate(52 100) rotate(-15) scale(1.05)"/>
+  <use href="#bloom" transform="translate(99 108) rotate(18) scale(.53)"/>
+  <use href="#floret" transform="translate(29 108) rotate(2) scale(.8)"/>
+  <use href="#floret" transform="translate(73 111) rotate(42) scale(.69)"/>
+</svg>

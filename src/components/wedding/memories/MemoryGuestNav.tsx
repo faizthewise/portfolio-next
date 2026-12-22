@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Album, House, Images } from "lucide-react";
 import styles from "./MemoryGuestHome.module.css";
+import groomHomeStyles from "./MemoryGroomHome.module.css";
 
 type MemoryGuestNavProps = {
   homeHref: string;
@@ -9,6 +10,7 @@ type MemoryGuestNavProps = {
   isGallery: boolean;
   isAlbum: boolean;
   hidden: boolean;
+  groomHome?: boolean;
 };
 
 export function MemoryGuestNav({
@@ -18,16 +20,18 @@ export function MemoryGuestNav({
   isGallery,
   isAlbum,
   hidden,
+  groomHome = false,
 }: MemoryGuestNavProps) {
+  const navStyles = groomHome ? groomHomeStyles : styles;
   return (
     <nav
-      className={styles.guestNav}
+      className={navStyles.guestNav}
       aria-label="Wedding memories"
       hidden={hidden}
     >
-      <div className={styles.navContent}>
+      <div className={navStyles.navContent}>
         <Link
-          className={styles.navAction}
+          className={navStyles.navAction}
           href={homeHref}
           aria-current={!isGallery && !isAlbum ? "page" : undefined}
         >
@@ -35,7 +39,7 @@ export function MemoryGuestNav({
           Home
         </Link>
         <Link
-          className={styles.navAction}
+          className={navStyles.navAction}
           href={galleryHref}
           aria-current={isGallery ? "page" : undefined}
         >
@@ -43,7 +47,7 @@ export function MemoryGuestNav({
           Gallery
         </Link>
         <Link
-          className={styles.navAction}
+          className={navStyles.navAction}
           href={albumHref}
           aria-current={isAlbum ? "page" : undefined}
         >

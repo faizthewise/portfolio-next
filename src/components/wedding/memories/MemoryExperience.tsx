@@ -24,6 +24,8 @@ import {
   subscribeVoices,
   subscribePublicSettings,
   type MemoryPhoto,
+  type MemoryWish,
+  type MemoryVoice,
   type MemorySettings,
   type PhotoCursor,
 } from "@/lib/wedding/memories";
@@ -90,6 +92,7 @@ import {
 } from "./MemoryGalleryMessages";
 import { MemoryPhotoUploadScreen } from "./MemoryPhotoUploadScreen";
 import { MemoryGuestHub } from "./MemoryGuestHub";
+import { MemoryGroomHome } from "./MemoryGroomHome";
 import { MemoryGuestNav } from "./MemoryGuestNav";
 import { MemoryHomeUploadStatus } from "./MemoryHomeUploadStatus";
 import { MemoryGuestPanel } from "./MemoryGuestPanel";
@@ -108,6 +111,7 @@ import { useMemoryVoiceRecorder } from "./useMemoryVoiceRecorder";
 import type { PhotoStyle } from "@/lib/wedding/memoriesRender";
 import styles from "./Memories.module.css";
 import homeStyles from "./MemoryGuestHome.module.css";
+import groomHomeStyles from "./MemoryGroomHome.module.css";
 import galleryStyles from "./MemoryGallery.module.css";
 
 type GuestPanel = "voice" | "wish" | "upload" | "identity";
@@ -256,6 +260,7 @@ export function MemoryExperience({
   }, [resetRecorder]);
   const isGallery = page === "gallery";
   const isAlbum = page === "my-album";
+  const isGroomHome = side === "groom" && page === "guest";
   const albumTab: AlbumTab =
     router.query.tab === "uploads" ? "uploads" : "photos";
   const albumHref = memoryPath(side, "my-album");
@@ -297,6 +302,21 @@ export function MemoryExperience({
     eventId,
     isGallery && visitedTabs.includes("voice-notes"),
     subscribeVoices
+  );
+  const homePhotos = useGalleryCollection(
+    eventId,
+    isGroomHome,
+    subscribeHomePhotos
+  );
+  const homeWishes = useGalleryCollection(
+    eventId,
+    isGroomHome,
+    subscribeHomeWishes
+  );
+  const homeVoices = useGalleryCollection(
+    eventId,
+    isGroomHome,
+    subscribeHomeVoices
   );
   const showPersonalPhotos = galleryFilters.scope === "my";
   const showFavorites = galleryFilters.scope === "favorites";
@@ -1448,6 +1468,8 @@ export function MemoryExperience({
       className={`${
         isGallery
           ? `${homeStyles.galleryPage} ${galleryStyles.page}`
+          : isGroomHome
+          ? groomHomeStyles.page
           : homeStyles.homePage
       } ${weddingFonts.memory}`}
     >
@@ -1573,6 +1595,38 @@ export function MemoryExperience({
             />
           )}
         </MemoryGallery>
+      ) : isGroomHome ? (
+        <MemoryGroomHome
+          coupleNames={coupleNames}
+          date={dateLabel}
+          remaining={remainingPhotos}
+          photoLimit={PHOTO_LIMIT}
+          quotaState={quotaState}
+          canReviewDrafts={
+            cameraDrafts.length > 0 || cameraPhotoUploads.length > 0
+          }
+          draftCount={cameraDrafts.length}
+          onCamera={openCamera}
+          onQuotaRetry={() => setQuotaAttempt((attempt) => attempt + 1)}
+          onUpload={() => openPanel("upload")}
+          onVoice={() => openPanel("voice")}
+          onWish={() => openPanel("wish")}
+          galleryHref={galleryHref}
+          photos={homePhotos}
+          wishes={homeWishes}
+          voices={homeVoices}
+          defaultFilm={defaultFilm}
+        >
+          <MemoryHomeUploadStatus
+            jobs={guestJobs}
+            activeUploadIds={activeUploadIds}
+            online={online}
+            confirmedPhotoCount={confirmedPhotoCount}
+            message={voiceUploadNotice}
+            onAlbum={openAlbumUploads}
+            onVoice={() => openPanel("voice")}
+          />
+        </MemoryGroomHome>
       ) : (
         <MemoryGuestHub
           coupleNames={coupleNames}
@@ -1604,6 +1658,7 @@ export function MemoryExperience({
         </MemoryGuestHub>
       )}
       <MemoryGuestNav
+        groomHome={isGroomHome}
         homeHref={homeHref}
         galleryHref={galleryHref}
         isGallery={isGallery}
@@ -1906,6 +1961,24 @@ type GallerySubscription<T> = (
   onRows: (rows: T[]) => void,
   onError: (reason: Error) => void
 ) => Promise<() => void>;
+
+const subscribeHomePhotos: GallerySubscription<MemoryPhoto> = (
+  eventId,
+  onRows,
+  onError
+) => subscribePhotos(eventId, onRows, onError, undefined, 3);
+
+const subscribeHomeWishes: GallerySubscription<MemoryWish> = (
+  eventId,
+  onRows,
+  onError
+) => subscribeWishes(eventId, onRows, onError, 1);
+
+const subscribeHomeVoices: GallerySubscription<MemoryVoice> = (
+  eventId,
+  onRows,
+  onError
+) => subscribeVoices(eventId, onRows, onError, 1);
 
 function observeGalleryFeed<T>(
   subscribe: (

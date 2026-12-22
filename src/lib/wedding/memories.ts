@@ -269,7 +269,8 @@ export async function subscribePhotos(
     hasMore?: boolean
   ) => void,
   error: (e: Error) => void,
-  guestUid?: string
+  guestUid?: string,
+  pageSize = MEMORY_PAGE_SIZE
 ): Promise<Unsubscribe> {
   const db = getWeddingFirestore();
   const extra = guestUid ? [where("uid", "==", guestUid)] : [];
@@ -279,7 +280,7 @@ export async function subscribePhotos(
       where("status", "==", "complete"),
       orderBy("createdAt", "desc"),
       ...extra,
-      limit(MEMORY_PAGE_SIZE)
+      limit(pageSize)
     ),
     { includeMetadataChanges: true },
     (snap) => {
@@ -289,7 +290,7 @@ export async function subscribePhotos(
       callback(
         shared.map((d) => ({ id: d.id, ...d.data() } as MemoryPhoto)),
         shared.at(-1),
-        snap.size === MEMORY_PAGE_SIZE
+        snap.size === pageSize
       );
     },
     error
@@ -339,14 +340,15 @@ export async function subscribePublicSettings(
 export async function subscribeWishes(
   event: WeddingEventId,
   callback: (rows: MemoryWish[]) => void,
-  error: (e: Error) => void
+  error: (e: Error) => void,
+  pageSize = 100
 ): Promise<Unsubscribe> {
   const db = getWeddingFirestore();
   return onSnapshot(
     query(
       collection(db, `${root(event)}/wishes`),
       orderBy("createdAt", "desc"),
-      limit(100)
+      limit(pageSize)
     ),
     (snap) =>
       callback(snap.docs.map((d) => ({ id: d.id, ...d.data() } as MemoryWish))),
@@ -356,7 +358,8 @@ export async function subscribeWishes(
 export async function subscribeVoices(
   event: WeddingEventId,
   callback: (rows: MemoryVoice[]) => void,
-  error: (e: Error) => void
+  error: (e: Error) => void,
+  pageSize = 100
 ): Promise<Unsubscribe> {
   const db = getWeddingFirestore();
   return onSnapshot(
@@ -364,7 +367,7 @@ export async function subscribeVoices(
       collection(db, `${root(event)}/voicePublic`),
       where("status", "==", "complete"),
       orderBy("createdAt", "desc"),
-      limit(100)
+      limit(pageSize)
     ),
     (snap) =>
       callback(
