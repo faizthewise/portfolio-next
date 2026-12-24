@@ -19,6 +19,7 @@ const {
   canResumePhotoUpload,
   getHomeUploadCounts,
   getPhotoUploadState,
+  getUploadBadge,
   getUploadFailure,
 } = module.exports;
 
@@ -317,4 +318,19 @@ test("the upload screen blocks Escape and native cancel, then closes and restore
   assert.equal(dialog.open, false);
   assert.equal(listeners.size, 0);
   assert.equal(previous.focused, true);
+});
+
+test("the Uploads badge counts only what needs the guest", () => {
+  const items = (...groups) => groups.map((group) => ({ group }));
+  assert.deepEqual(getUploadBadge(items("active", "waiting")), {
+    count: 0,
+    failed: false,
+    label: "",
+  });
+  assert.deepEqual(getUploadBadge(items("attention", "draft", "draft")), {
+    count: 3,
+    failed: true,
+    label: "1 needs attention, 2 ready to share",
+  });
+  assert.equal(getUploadBadge(items("draft")).failed, false);
 });

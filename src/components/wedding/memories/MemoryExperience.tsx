@@ -74,6 +74,7 @@ import {
   MemoryAlbumUploadSummary,
   type AlbumUploadItem,
 } from "./MemoryAlbumUploads";
+import { MemoryGroomAlbum } from "./MemoryGroomAlbum";
 import {
   MemoryGallery,
   MemoryGalleryPhotos,
@@ -86,6 +87,7 @@ import { MemoryGroomPhotos } from "./MemoryGroomPhotos";
 import { createGalleryMemory } from "./galleryMemory";
 import {
   answerDeadline,
+  claimAlbumMemory,
   contributionStep,
   feedStatus,
 } from "@/lib/wedding/memoriesGalleryState";
@@ -281,11 +283,16 @@ export function MemoryExperience({
   const isAlbum = page === "my-album";
   const isGroomHome = side === "groom" && page === "guest";
   const isGroomGallery = side === "groom" && isGallery;
+  const isGroomAlbum = side === "groom" && isAlbum;
   // eslint-disable-next-line react-hooks/exhaustive-deps
   const galleryMemory = useMemo(createGalleryMemory, [eventId]);
+  claimAlbumMemory(galleryMemory, guestUid);
   const albumTab: AlbumTab =
     router.query.tab === "uploads" ? "uploads" : "photos";
   const albumHref = memoryPath(side, "my-album");
+  // The prerendered page has no query, so its first client render can't either.
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => setHydrated(true), []);
   const cameraDrafts = localPhotoDrafts.filter(
     (draft) => draft.event === eventId && draft.uid === guestUid
   );
@@ -342,8 +349,9 @@ export function MemoryExperience({
   );
   const showPersonalPhotos = galleryFilters.scope === "my";
   const showFavorites = galleryFilters.scope === "favorites";
+  // The groom's album keeps its photos in place behind the Uploads tab.
   const gridSource =
-    isAlbum && albumTab === "photos"
+    isGroomAlbum || (isAlbum && albumTab === "photos")
       ? myPhotos
       : isGallery && galleryTab === "photos"
       ? showPersonalPhotos
@@ -374,8 +382,10 @@ export function MemoryExperience({
     failed: photoPreviewFailed,
     retry: retryPhotoPreviews,
   } = usePhotoThumbnails(
-    // The groom gallery loads thumbnails by visibility, one tile at a time.
-    isGroomGallery ? [] : gridItems.map(({ request }) => request)
+    // The groom's grids load thumbnails by visibility, one tile at a time.
+    isGroomGallery || isGroomAlbum
+      ? []
+      : gridItems.map(({ request }) => request)
   );
   const availableItems = gridItems.flatMap((item): GridPhoto[] => {
     const result = photoThumbnails.get(
@@ -419,20 +429,20 @@ export function MemoryExperience({
     : photoStatus === "ready" && checkingThumbnails && !galleryPhotos.length
     ? "loading"
     : photoStatus;
+  const groomPersonal = isGroomAlbum || showPersonalPhotos;
   const groomFeed = {
-    rows: showPersonalPhotos ? myPhotos.length : photos.length,
-    fromServer: showPersonalPhotos ? myPhotosFromServer : photosFromServer,
+    rows: groomPersonal ? myPhotos.length : photos.length,
+    fromServer: groomPersonal ? myPhotosFromServer : photosFromServer,
     online,
   };
   const groomStatus: GalleryStatus =
-    showPersonalPhotos && !guestUid && quotaState === "error"
+    groomPersonal && !guestUid && quotaState === "error"
       ? "error"
-      : showPersonalPhotos
+      : groomPersonal
       ? myPhotoStatus
       : photoStatus;
   const awaitingPhotos =
-    isGroomGallery &&
-    galleryTab === "photos" &&
+    (isGroomAlbum || (isGroomGallery && galleryTab === "photos")) &&
     feedStatus(groomStatus, { ...groomFeed, overdue: false }) === "loading";
   useEffect(() => {
     setPhotosOverdue(false);
@@ -442,7 +452,7 @@ export function MemoryExperience({
       answerDeadline
     );
     return () => window.clearTimeout(timer);
-  }, [awaitingPhotos, showPersonalPhotos, photoAttempt, myPhotoAttempt]);
+  }, [awaitingPhotos, groomPersonal, photoAttempt, myPhotoAttempt]);
   const groomPhotoStatus = feedStatus(groomStatus, {
     ...groomFeed,
     overdue: photosOverdue,
@@ -1598,7 +1608,7 @@ export function MemoryExperience({
       data-memory-theme={event.theme}
       tabIndex={-1}
       className={`${
-        isGroomGallery
+        isGroomGallery || isGroomAlbum
           ? groomGalleryStyles.page
           : isGallery
           ? `${homeStyles.galleryPage} ${galleryStyles.page}`
@@ -1622,7 +1632,7 @@ export function MemoryExperience({
           rel="canonical"
           href={memoryCanonicalUrl(side, page === "guest" ? "" : page)}
         />
-        {isGroomGallery &&
+        {(isGroomGallery || isGroomAlbum) &&
           process.env.NEXT_PUBLIC_WEDDING_EMULATORS !== "1" &&
           [
             "https://firestore.googleapis.com",
@@ -1636,7 +1646,58 @@ export function MemoryExperience({
             />
           ))}
       </Head>
-      {isAlbum ? (
+      {isGroomAlbum ? (
+        <MemoryGroomAlbum
+          eventId={eventId}
+          guestUid={guestUid}
+          memory={galleryMemory}
+          name={name}
+          remaining={remainingPhotos}
+          photoLimit={PHOTO_LIMIT}
+          quotaState={quotaState}
+          addingFiles={addingFiles}
+          tab={hydrated && router.isReady ? albumTab : undefined}
+          items={gridItems}
+          status={groomPhotoStatus}
+          hasMore={myHasMore}
+          loadingMore={loadingMore}
+          loadMoreFailed={photoPageError === "personal"}
+          favoriteIds={favoriteIds}
+          favoriteError={favoriteError}
+          isFavoritePending={isFavoritePending}
+          onFavorite={toggleFavorite}
+          onMissing={hideMissingPhoto}
+          onOpen={photoViewer.open}
+          onRetry={retryPersonalPhotos}
+          onLoadMore={() => void loadMorePhotos(true)}
+          overlayOpen={
+            cameraOpen ||
+            protectingPhotos ||
+            Boolean(guestPanel) ||
+            Boolean(photoViewer.viewer)
+          }
+          uploadItems={albumUploads}
+          uploads={
+            <MemoryAlbumUploads
+              heirloom
+              items={albumUploads}
+              loading={uploadStorageStatus === "loading"}
+              loadFailed={uploadStorageStatus === "error"}
+              onLoadRetry={() => setQuotaAttempt((attempt) => attempt + 1)}
+              onReview={(id) => openCamera(true, id)}
+              onRetry={(id) => void retryCameraUpload(id)}
+              onViewPhotos={() => changeAlbumTab("photos")}
+            />
+          }
+          uploadsLoading={uploadStorageStatus === "loading"}
+          success={photoSuccess}
+          qrHref={memoryPath(side, "qr")}
+          onTabChange={changeAlbumTab}
+          onCamera={() => openCamera()}
+          onAdd={() => openPanel("upload")}
+          onQuotaRetry={() => setQuotaAttempt((attempt) => attempt + 1)}
+        />
+      ) : isAlbum ? (
         <MemoryAlbum
           name={name}
           remaining={remainingPhotos}
@@ -1848,7 +1909,7 @@ export function MemoryExperience({
         </MemoryGuestHub>
       )}
       <MemoryGuestNav
-        groomHome={isGroomHome || isGroomGallery}
+        groomHome={isGroomHome || isGroomGallery || isGroomAlbum}
         homeHref={homeHref}
         galleryHref={galleryHref}
         isGallery={isGallery}

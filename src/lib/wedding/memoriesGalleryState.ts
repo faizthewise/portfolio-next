@@ -79,3 +79,38 @@ export function contributionStep(
   if (quota === "loading") return "wait";
   return quota === "ready" && remaining > 0 ? "camera" : "home";
 }
+
+// A loaded number is never presented as the total while more remain.
+export function sharedPhotoLabel(
+  loaded: number,
+  hasMore: boolean,
+  total?: number
+) {
+  if (hasMore && total === undefined) return "";
+  const count = hasMore ? Math.max(total ?? 0, loaded) : loaded;
+  return `${count} shared ${count === 1 ? "photo" : "photos"}`;
+}
+
+// Forgets one guest's place, waiting photos and total when another takes over.
+// The first guest to be identified keeps what is already there.
+export function claimAlbumMemory(
+  memory: {
+    guestUid?: string;
+    album: {
+      scroll: { photos: number; uploads: number };
+      arrivals: ArrivalState;
+    };
+    totals: { my?: number };
+  },
+  uid: string
+) {
+  if (!uid || memory.guestUid === uid) return;
+  if (memory.guestUid) {
+    // The scroll object is shared with its listener, so it is cleared in place.
+    memory.album.scroll.photos = 0;
+    memory.album.scroll.uploads = 0;
+    memory.album.arrivals = createArrivalState();
+    delete memory.totals.my;
+  }
+  memory.guestUid = uid;
+}

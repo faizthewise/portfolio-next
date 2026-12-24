@@ -237,3 +237,76 @@
     justify-items: start;
   }
 }
+
+/* The groom's album. Its page maps the --memory-* colours to Serene Heirloom. */
+.heirloom {
+  gap: 14px;
+  padding-top: 10px;
+}
+
+.heirloom .header {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.heirloom .group[data-group="attention"] {
+  padding: 8px 10px 0;
+  border: 1px solid #dcc58f;
+  border-radius: 12px;
+  background: #fdf8ec;
+}
+
+.heirloom .group[data-group="attention"] .rowStatus {
+  align-items: center;
+  color: #7a4d0b;
+  font-weight: 650;
+}
+
+.heirloom .rowStatus svg {
+  flex: none;
+}
+
+.heirloom .row {
+  min-height: 64px;
+  padding-block: 8px;
+}
+
+.heirloom .thumbnail {
+  width: 52px;
+  height: 52px;
+  flex-basis: 52px;
+  border-radius: 7px;
+}
+
+.heirloom .action {
+  padding: 4px 10px;
+  margin-block: 2px;
+  border: 1px solid var(--memory-control-border);
+  border-radius: 12px;
+  background: var(--memory-white);
+  text-decoration: none;
+}
+
+.heirloom .empty .action {
+  margin-top: 8px;
+  margin-inline-start: 0;
+}
+
+/* Narrow phones: the action goes under the text rather than squeezing it. */
+@container album-uploads (max-width: 20rem) {
+  .heirloom .row {
+    display: grid;
+    grid-template-columns: 52px minmax(0, 1fr);
+    row-gap: 0;
+  }
+
+  .heirloom .actions {
+    max-width: none;
+    grid-column: 2;
+    justify-items: start;
+  }
+}

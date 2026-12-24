@@ -1,19 +1,8 @@
 import Image from "next/image";
 import { Camera, RotateCcw, SlidersHorizontal } from "lucide-react";
-import {
-  useCallback,
-  useEffect,
-  useLayoutEffect,
-  useMemo,
-  useReducer,
-  useRef,
-  useState,
-  useSyncExternalStore,
-} from "react";
+import { useEffect, useMemo, useReducer, useRef, useState } from "react";
 import { countPhotos } from "@/lib/wedding/memories";
 import type { WeddingEventId } from "@/lib/wedding/invitations";
-import { getStyledPhotoKey } from "@/lib/wedding/memoriesPhotoAssets";
-import { selectThumbnailWidth } from "@/lib/wedding/memoriesPhotoPreview";
 import {
   emptyPageLimit,
   holdNewPhotos,
@@ -24,6 +13,12 @@ import type { ViewerItem } from "./MemorySharedPhotoViewer";
 import { MemoryGroomFilterSheet } from "./MemoryGroomFilterSheet";
 import { MemoryGroomPhotoTile } from "./MemoryGroomPhotoTile";
 import type { GalleryMemory } from "./galleryMemory";
+import {
+  useSizedItems,
+  useStableCallback,
+  useThumbnailOutage,
+  useThumbnailWidth,
+} from "./useGalleryGrid";
 import { useToolbarHidden } from "./useToolbarHidden";
 import styles from "./MemoryGroomGallery.module.css";
 
@@ -75,15 +70,6 @@ const skeletons = (count: number) =>
     <div className={styles.tile} data-loading key={`skeleton-${index}`} />
   ));
 
-// Returns a function that keeps one identity while calling the latest version.
-function useStableCallback<A extends unknown[]>(
-  callback: (...args: A) => void
-) {
-  const latest = useRef(callback);
-  latest.current = callback;
-  return useCallback((...args: A) => latest.current(...args), []);
-}
-
 export function MemoryGroomPhotos({
   eventId,
   guestUid,
@@ -113,7 +99,6 @@ export function MemoryGroomPhotos({
   fontClassName,
 }: GroomPhotosProps) {
   const [sheetOpen, setSheetOpen] = useState(false);
-  const [width, setWidth] = useState(memory.width);
   const [revision, render] = useReducer((value: number) => value + 1, 0);
   const root = useRef<HTMLElement>(null);
   const grid = useRef<HTMLDivElement>(null);
@@ -121,46 +106,15 @@ export function MemoryGroomPhotos({
   const filterButton = useRef<HTMLButtonElement>(null);
   const toolbar = useRef<HTMLDivElement>(null);
   const toolbarHidden = useToolbarHidden(toolbar);
-  const outage = useSyncExternalStore(
-    memory.loader.subscribeOutage,
-    memory.loader.hasOutage,
-    memory.loader.hasOutage
-  );
+  const width = useThumbnailWidth(memory, root);
+  const outage = useThumbnailOutage(memory.loader);
   const favouritesOnly = filters.scope === "favorites";
   const filtered = favouritesOnly || filters.guest !== null;
   const activeFilters =
     Number(filters.scope !== "all") + Number(filters.guest !== null);
   const source = filters.scope === "my" ? "personal" : "public";
 
-  // One variant is chosen from the first layout and kept for the visit.
-  useLayoutEffect(() => {
-    if (memory.width || !root.current) return;
-    const columns = window.matchMedia("(min-width: 1100px)").matches
-      ? 5
-      : window.matchMedia("(min-width: 768px)").matches
-      ? 4
-      : 3;
-    memory.width = selectThumbnailWidth(
-      root.current.clientWidth / columns,
-      window.devicePixelRatio || 1
-    );
-    setWidth(memory.width);
-  }, [memory]);
-
-  const sized = useMemo(
-    () =>
-      width
-        ? items.map(({ photo, request }) => {
-            const sizedRequest = { ...request, thumbnailWidth: width };
-            return {
-              photo,
-              request: sizedRequest,
-              key: getStyledPhotoKey(sizedRequest, "thumbnail"),
-            };
-          })
-        : [],
-    [items, width]
-  );
+  const sized = useSizedItems(items, width);
 
   const held = useMemo(() => {
     if (sized.length) {
@@ -240,17 +194,14 @@ export function MemoryGroomPhotos({
         loadNearEnd();
       });
     };
-    const reconnect = () => memory.loader.retryFailed();
     window.addEventListener("scroll", check, { passive: true });
     window.addEventListener("resize", check);
-    window.addEventListener("online", reconnect);
     return () => {
       window.cancelAnimationFrame(frame);
       window.removeEventListener("scroll", check);
       window.removeEventListener("resize", check);
-      window.removeEventListener("online", reconnect);
     };
-  }, [loadNearEnd, memory]);
+  }, [loadNearEnd]);
 
   function loadByHand() {
     if (loadingMore) return;

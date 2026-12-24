@@ -117,7 +117,11 @@ export function createThumbnailLoader({
           entry.queued = true;
           schedule();
         }, retryDelay);
-      } else if (!entry.useOriginal && !isTimeout(error)) {
+      } else if (
+        !entry.useOriginal &&
+        !entry.request.manualOriginalOnly &&
+        !isTimeout(error)
+      ) {
         // The thumbnail service is failing. A slower photo beats no photo.
         entry.useOriginal = true;
         entry.queued = true;
@@ -155,7 +159,22 @@ export function createThumbnailLoader({
     register(key: string, request: SharedPhotoAssetRequest, order: number) {
       const known = entries.get(key);
       if (known) {
+        known.request = request;
         known.order = order;
+        // Drop an automatic original another grid queued but never started.
+        // Its retry is already spent, so the tile waits for the guest.
+        if (
+          request.manualOriginalOnly &&
+          known.queued &&
+          known.useOriginal &&
+          !known.manual
+        ) {
+          known.useOriginal = false;
+          known.queued = false;
+          known.state = { status: "error", offerOriginal: false };
+          // Tiles register while rendering, so tell listeners afterwards.
+          queueMicrotask(() => publish(known, known.state));
+        }
         return;
       }
       const asset = peek(request);

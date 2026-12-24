@@ -206,3 +206,22 @@ export function getUploadFailure(error: unknown): {
         : "Upload failed. Try again.",
   };
 }
+
+// The Uploads badge counts only what the guest has to act on.
+export function getUploadBadge(
+  items: { group: "attention" | "draft" | "active" | "waiting" }[]
+) {
+  const attention = items.filter((item) => item.group === "attention").length;
+  const drafts = items.filter((item) => item.group === "draft").length;
+  return {
+    count: attention + drafts,
+    failed: attention > 0,
+    label: [
+      attention &&
+        `${attention} ${attention === 1 ? "needs" : "need"} attention`,
+      drafts && `${drafts} ready to share`,
+    ]
+      .filter(Boolean)
+      .join(", "),
+  };
+}

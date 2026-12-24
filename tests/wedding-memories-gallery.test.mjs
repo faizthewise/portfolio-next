@@ -396,3 +396,126 @@ test("a timed out thumbnail is left for the guest to retry", async () => {
   await tick();
   assert.equal(loader.getState("a").status, "ready");
 });
+
+test("an album tile never loads the original without being asked", async () => {
+  const calls = [];
+  const queue = loader(async (request, { useOriginal }) => {
+    calls.push(useOriginal);
+    throw new Error("500");
+  });
+  queue.register("a", { manualOriginalOnly: true }, 0);
+  queue.subscribe("a", noop);
+  queue.setDistance("a", 0);
+  await tick();
+  await tick();
+  assert.deepEqual(calls, [false, false]);
+  assert.equal(queue.getState("a").status, "error");
+  queue.retry("a");
+  await tick();
+  assert.equal(queue.getState("a").offerOriginal, true);
+  queue.retry("a", true);
+  await tick();
+  assert.equal(calls.at(-1), true);
+});
+
+test("a loaded number is never presented as the total", () => {
+  assert.equal(state.sharedPhotoLabel(1, false), "1 shared photo");
+  assert.equal(state.sharedPhotoLabel(13, false, 99), "13 shared photos");
+  assert.equal(state.sharedPhotoLabel(24, true), "");
+  assert.equal(state.sharedPhotoLabel(24, true, 31), "31 shared photos");
+});
+
+test("an album tile drops another grid's queued original", async () => {
+  const calls = [];
+  const queue = loader(async (request, { useOriginal }) => {
+    calls.push(useOriginal);
+    throw new Error("500");
+  });
+  queue.register("a", {}, 0);
+  queue.subscribe("a", noop);
+  queue.setDistance("a", 1);
+  await tick();
+  await tick();
+  // The original is queued until the tile is on screen.
+  assert.deepEqual(calls, [false, false]);
+  queue.register("a", { manualOriginalOnly: true }, 0);
+  queue.setDistance("a", 0);
+  await tick();
+  assert.deepEqual(calls, [false, false]);
+  assert.equal(queue.getState("a").status, "error");
+  queue.retry("a");
+  await tick();
+  await tick();
+  assert.equal(queue.getState("a").offerOriginal, true);
+  assert.equal(calls.includes(true), false);
+});
+
+test("registering an album tile again keeps everything but a queued original", async () => {
+  const album = { manualOriginalOnly: true };
+  let finish;
+  const gallery = async (failOriginal) => {
+    const queue = loader((request, { useOriginal }) =>
+      useOriginal && !failOriginal
+        ? new Promise((resolve) => (finish = () => resolve({})))
+        : Promise.reject(new Error("500"))
+    );
+    queue.register("a", {}, 0);
+    queue.subscribe("a", noop);
+    queue.setDistance("a", failOriginal ? 1 : 0);
+    await tick();
+    await tick();
+    return queue;
+  };
+  const again = async (queue) => {
+    queue.register("a", album, 0);
+    await tick();
+    return queue.getState("a");
+  };
+
+  // Queued: the original waits for the tile to be on screen.
+  assert.equal((await again(await gallery(true))).status, "error");
+
+  // Running, then succeeded.
+  const queue = await gallery(false);
+  assert.equal((await again(queue)).status, "loading");
+  finish();
+  await tick();
+  assert.equal(queue.getState("a").status, "ready");
+  // Ready.
+  assert.equal((await again(queue)).status, "ready");
+
+  // Asked for by the guest, and still queued.
+  const asked = await gallery(true);
+  asked.setDistance("a", 0);
+  await tick();
+  asked.retry("a");
+  await tick();
+  await tick();
+  asked.retry("a", true);
+  asked.register("a", album, 0);
+  assert.equal(asked.getState("a").status, "loading");
+});
+
+test("one guest's album place is not handed to the next", () => {
+  const memory = {
+    album: {
+      scroll: { photos: 400, uploads: 20 },
+      arrivals: state.holdNewPhotos(
+        state.holdNewPhotos(state.createArrivalState(), ["b"], false),
+        ["a", "b"],
+        true
+      ),
+    },
+    totals: { all: 90, my: 31 },
+  };
+  const { scroll } = memory.album;
+  state.claimAlbumMemory(memory, "");
+  state.claimAlbumMemory(memory, "first");
+  assert.equal(scroll.photos, 400);
+  assert.equal(memory.totals.my, 31);
+  state.claimAlbumMemory(memory, "");
+  state.claimAlbumMemory(memory, "second");
+  assert.deepEqual(scroll, { photos: 0, uploads: 0 });
+  assert.equal(memory.album.arrivals.held.size, 0);
+  assert.deepEqual(memory.totals, { all: 90 });
+});

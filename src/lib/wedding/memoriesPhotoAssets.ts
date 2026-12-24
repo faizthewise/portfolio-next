@@ -23,6 +23,8 @@ export type SharedPhotoAssetRequest = {
   sharedAt?: number;
   // Asks for a sized thumbnail that never falls back to the original.
   thumbnailWidth?: ThumbnailWidth;
+  // A failing thumbnail waits for the guest instead of loading the original.
+  manualOriginalOnly?: boolean;
 };
 
 export type StyledPhotoAsset = {

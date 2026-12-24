@@ -1,0 +1,137 @@
+/* stylelint-disable selector-class-pattern, no-descending-specificity -- CSS Module class names. */
+
+/* Gutters and widths come from the Gallery, so both grids ask for the same
+   thumbnail size. */
+.header {
+  display: flex;
+  min-height: 70px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-block: 12px;
+}
+
+.header h1 {
+  margin: 0;
+  font-family: var(--heirloom-serif);
+  font-size: 1.875rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.initials {
+  display: grid;
+  width: 2.625rem;
+  height: 2.625rem;
+  flex: none;
+  place-items: center;
+  border: 1px solid var(--heirloom-gold);
+  border-radius: 50%;
+  background: var(--heirloom-powder);
+  color: var(--heirloom-ink);
+  font-size: 0.875rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.actions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9.25rem), 1fr));
+  gap: 10px;
+  margin-top: 12px;
+}
+
+/* Home's buttons, a little shorter. */
+.actions > button {
+  min-height: 48px;
+  gap: 8px;
+  padding: 8px;
+  border-radius: 14px;
+  font-size: 0.9375rem;
+}
+
+.tabsStart {
+  height: 14px;
+}
+
+.album [role="tab"] [data-badge] {
+  border: 1px solid var(--heirloom-control-border);
+  background: var(--heirloom-white);
+  color: var(--heirloom-slate);
+}
+
+.album [role="tab"] [data-alert] {
+  border-color: #a8761f;
+  background: #fbefd2;
+  color: #6b450a;
+}
+
+.count {
+  min-height: 34px;
+  padding-block: 7px;
+  margin: 0;
+  color: var(--heirloom-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.5;
+}
+
+.unfinished {
+  padding-top: 8px;
+}
+
+.unfinished .unfinishedLink {
+  min-height: 44px;
+  padding-block: 6px;
+}
+
+.unfinishedLink > span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 8px;
+}
+
+.footer a {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  padding-inline: 10px;
+  color: var(--heirloom-slate);
+  font-weight: 600;
+}
+
+.footer p {
+  margin: 0;
+}
+
+.success {
+  position: fixed;
+  z-index: 11;
+  right: 16px;
+  bottom: calc(var(--heirloom-nav) + env(safe-area-inset-bottom) + 12px);
+  left: 16px;
+  display: flex;
+  justify-content: center;
+  margin: 0;
+  pointer-events: none;
+}
+
+.success[data-raised] {
+  bottom: calc(var(--heirloom-nav) + env(safe-area-inset-bottom) + 72px);
+}
+
+.success span {
+  padding: 10px 18px;
+  border-radius: 22px;
+  background: var(--heirloom-pressed);
+  color: var(--heirloom-white);
+  font-size: 0.875rem;
+  line-height: 1.4;
+  text-align: center;
+}
+
+.album > section button:focus-visible,
+.footer a:focus-visible {
+  outline: 2px solid var(--heirloom-pressed);
+  outline-offset: 3px;
+}

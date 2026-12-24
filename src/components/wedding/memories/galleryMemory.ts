@@ -27,7 +27,14 @@ export function createGalleryMemory() {
       number
     >,
     arrivals: { public: createArrivalState(), personal: createArrivalState() },
+    // My album keeps its own place and its own waiting photos.
+    album: {
+      scroll: { photos: 0, uploads: 0 },
+      arrivals: createArrivalState(),
+    },
     totals: {} as { all?: number; my?: number },
+    // Whose album and personal total these are.
+    guestUid: undefined as string | undefined,
     width: undefined as ThumbnailWidth | undefined,
   };
 }

@@ -1,4 +1,9 @@
-import { ChevronRight, CloudUpload, ImageIcon } from "lucide-react";
+import {
+  ChevronRight,
+  CircleAlert,
+  CloudUpload,
+  ImageIcon,
+} from "lucide-react";
 import { useEffect, useState } from "react";
 import styles from "./MemoryAlbumUploads.module.css";
 
@@ -52,10 +57,12 @@ export function MemoryAlbumUploadSummary({
   items,
   onOpen,
   current = false,
+  className,
 }: {
   items: AlbumUploadItem[];
   onOpen: () => void;
   current?: boolean;
+  className?: string;
 }) {
   if (items.length === 0) return null;
 
@@ -81,7 +88,9 @@ export function MemoryAlbumUploadSummary({
 
   return (
     <button
-      className={`${styles.summary} ${styles.summaryButton}`}
+      className={[styles.summary, styles.summaryButton, className]
+        .filter(Boolean)
+        .join(" ")}
       type="button"
       onClick={onOpen}
     >
@@ -125,8 +134,10 @@ function UploadRow({
   item,
   onReview,
   onRetry,
+  markFailure,
 }: {
   item: AlbumUploadItem;
+  markFailure: boolean;
   onReview: (id: string) => void;
   onRetry: (id: string) => void;
 }) {
@@ -158,6 +169,7 @@ function UploadRow({
           {item.group === "active" && progress === undefined && (
             <span className={styles.spinner} aria-hidden="true" />
           )}
+          {markFailure && <CircleAlert size={14} aria-hidden="true" />}
           {item.status}
         </p>
         {item.detail && <p className={styles.detail}>{item.detail}</p>}
@@ -206,6 +218,7 @@ export function MemoryAlbumUploads({
   onReview,
   onRetry,
   onViewPhotos,
+  heirloom = false,
 }: {
   items: AlbumUploadItem[];
   loading: boolean;
@@ -214,9 +227,15 @@ export function MemoryAlbumUploads({
   onReview: (id: string) => void;
   onRetry: (id: string) => void;
   onViewPhotos: () => void;
+  // The compact rows of the groom's album.
+  heirloom?: boolean;
 }) {
   return (
-    <div className={styles.uploads}>
+    <div
+      className={
+        heirloom ? `${styles.uploads} ${styles.heirloom}` : styles.uploads
+      }
+    >
       <header className={styles.header}>
         <h2>Your uploads</h2>
         <p>Keep track of your memories.</p>
@@ -254,7 +273,11 @@ export function MemoryAlbumUploads({
         const groupItems = items.filter((item) => item.group === id);
         if (groupItems.length === 0) return null;
         return (
-          <section key={id} className={styles.group}>
+          <section
+            key={id}
+            className={styles.group}
+            data-group={heirloom ? id : undefined}
+          >
             <h3>{heading}</h3>
             <ul className={styles.list}>
               {groupItems.map((item) => (
@@ -263,6 +286,7 @@ export function MemoryAlbumUploads({
                   item={item}
                   onReview={onReview}
                   onRetry={onRetry}
+                  markFailure={heirloom && id === "attention"}
                 />
               ))}
             </ul>
