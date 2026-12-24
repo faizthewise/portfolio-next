@@ -1,14 +1,8 @@
-import type { ReactNode } from "react";
+import type { ReactNode, SyntheticEvent } from "react";
 import { useState } from "react";
 import Link from "next/link";
-import {
-  Album,
-  ArrowRight,
-  Camera,
-  ImagePlus,
-  Mic,
-  PenLine,
-} from "lucide-react";
+import Image from "next/image";
+import { ArrowRight, Camera, ImagePlus, Mic } from "lucide-react";
 import type {
   MemoryPhoto,
   MemoryVoice,
@@ -17,6 +11,10 @@ import type {
 import { useStyledPhotoAsset } from "@/lib/wedding/memoriesPhotoAssets";
 import type { PhotoFilm } from "@/lib/wedding/memoriesRender";
 import styles from "./MemoryGroomHome.module.css";
+
+function hideFailedArtwork(event: SyntheticEvent<HTMLImageElement>) {
+  event.currentTarget.style.visibility = "hidden";
+}
 
 type PreviewFeed<T> = {
   rows: T[];
@@ -67,26 +65,28 @@ export function MemoryGroomHome({
 }: GroomHomeProps) {
   const canTakePhoto = quotaState === "ready" && remaining > 0;
   const reviewOnly = !canTakePhoto && canReviewDrafts;
+  const names = coupleNames.split(" & ");
 
   return (
     <div className={styles.content}>
       <header className={styles.masthead}>
+        <span className={styles.songketCorners} aria-hidden="true" />
         <p className={styles.metadata}>The wedding of</p>
-        <p className={styles.coupleNames}>{coupleNames}</p>
+        <p className={styles.coupleNames}>
+          {names.length === 2 ? (
+            <>
+              {names[0]} <span className={styles.ampersand}>&amp;</span>{" "}
+              {names[1]}
+            </>
+          ) : (
+            coupleNames
+          )}
+        </p>
         <p className={styles.metadata}>{date}</p>
       </header>
 
       <section className={styles.invitation} aria-labelledby="guest-invitation">
-        <div className={styles.divider} aria-hidden="true">
-          <svg width="25" height="21" viewBox="0 0 25 21" fill="none">
-            <g stroke="currentColor" strokeWidth=".8">
-              <path d="M12.5 1l9.5 9.5-9.5 9.5L3 10.5z" />
-              <path d="M12.5 5l5.5 5.5-5.5 5.5-5.5-5.5zM12.5 8v5m-2.5-2.5h5" />
-            </g>
-            <circle cx="1" cy="10.5" r="1" fill="currentColor" />
-            <circle cx="24" cy="10.5" r="1" fill="currentColor" />
-          </svg>
-        </div>
+        <div className={styles.divider} aria-hidden="true" />
         <h1 id="guest-invitation">Through your eyes</h1>
         <p>
           The little moments we might miss are the memories we’d love to keep.
@@ -168,10 +168,18 @@ export function MemoryGroomHome({
         <div className={styles.contributionGrid}>
           <button
             type="button"
-            className={styles.contributionCard}
+            className={`${styles.contributionCard} ${styles.wishCard}`}
             onClick={onWish}
           >
-            <PenLine size={23} aria-hidden="true" />
+            <Image
+              src="/images/memories-heirloom-v2/letter.webp"
+              alt=""
+              width={48}
+              height={48}
+              className={styles.cardArtwork}
+              onError={hideFailedArtwork}
+              unoptimized
+            />
             <span className={styles.cardTitle}>Write a wish</span>
             <span className={styles.cardDescription}>
               A few heartfelt words
@@ -179,10 +187,18 @@ export function MemoryGroomHome({
           </button>
           <button
             type="button"
-            className={styles.contributionCard}
+            className={`${styles.contributionCard} ${styles.voiceCard}`}
             onClick={onVoice}
           >
-            <Mic size={23} aria-hidden="true" />
+            <Image
+              src="/images/memories-heirloom-v2/microphone.webp"
+              alt=""
+              width={48}
+              height={48}
+              className={styles.cardArtwork}
+              onError={hideFailedArtwork}
+              unoptimized
+            />
             <span className={styles.cardTitle}>Record a message</span>
             <span className={styles.cardDescription}>
               Let us hear your voice
@@ -190,8 +206,8 @@ export function MemoryGroomHome({
           </button>
         </div>
         <p className={styles.visibility}>
-          Anyone with the album link can see shared memories. Voice messages can
-          also be private.
+          Anyone with the album link can enjoy your shared memories. You can
+          also leave a private voice message just for us.
         </p>
       </section>
 
@@ -238,7 +254,17 @@ function GalleryPreview({
   const allEmpty = feeds.every(
     ({ status, rows }) => status === "ready" && rows.length === 0
   );
-  const photoRows = photos.status === "ready" ? photos.rows.slice(0, 3) : [];
+  const photoRows =
+    photos.status === "ready"
+      ? photos.rows
+          .filter(
+            (photo, index, rows) =>
+              rows.findIndex(
+                (row) => row.originalPath === photo.originalPath
+              ) === index
+          )
+          .slice(0, 3)
+      : [];
   const wish = wishes.status === "ready" ? wishes.rows[0] : undefined;
   const voice = voices.status === "ready" ? voices.rows[0] : undefined;
   const loading = feeds.some(({ status }) => status === "loading");
@@ -247,7 +273,15 @@ function GalleryPreview({
   if (allEmpty)
     return (
       <div className={styles.emptyGallery}>
-        <Album size={30} strokeWidth={1.35} aria-hidden="true" />
+        <Image
+          src="/images/memories-heirloom-v2/album.webp"
+          alt=""
+          width={108}
+          height={72}
+          loading="lazy"
+          onError={hideFailedArtwork}
+          unoptimized
+        />
         <p>Be the first to share a little moment from our day.</p>
       </div>
     );
@@ -269,6 +303,9 @@ function GalleryPreview({
       )}
       {wish && (
         <figure className={styles.wishPreview}>
+          <span className={styles.wishQuote} aria-hidden="true">
+            “
+          </span>
           <blockquote>{wish.message}</blockquote>
           <figcaption>{wish.guestName}</figcaption>
         </figure>
@@ -278,12 +315,16 @@ function GalleryPreview({
           href={`${galleryHref}#voice-notes`}
           className={styles.voicePreview}
         >
-          <Mic size={22} aria-hidden="true" />
-          <span>
-            <strong>Voice note</strong>
-            <small>{voice.guestName}</small>
+          <span className={styles.voiceBadge}>
+            <Mic size={23} aria-hidden="true" />
           </span>
-          <ArrowRight size={18} aria-hidden="true" />
+          <span className={styles.voiceDetails}>
+            <small>Voice note from</small>
+            <strong>{voice.guestName}</strong>
+            <span className={styles.voiceListen}>
+              Listen in gallery <ArrowRight size={16} aria-hidden="true" />
+            </span>
+          </span>
         </Link>
       )}
       {loading && (

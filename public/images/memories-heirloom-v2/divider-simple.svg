@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="11" viewBox="0 0 320 11" fill="none">
+  <defs>
+    <linearGradient id="thread">
+      <stop stop-color="#e8ddc8" stop-opacity=".18"/>
+      <stop offset=".32" stop-color="#d6c3a3"/>
+      <stop offset=".5" stop-color="#b69b68"/>
+      <stop offset=".68" stop-color="#d6c3a3"/>
+      <stop offset="1" stop-color="#e8ddc8" stop-opacity=".18"/>
+    </linearGradient>
+  </defs>
+  <g stroke="url(#thread)" stroke-width=".75">
+    <path d="M0 5.5h149m22 0h149"/>
+    <path d="M138 5.5 144 2l6 3.5 6-3.5 4-1.5 4 1.5 6 3.5 6-3.5 6 3.5m-44 0 6 3.5 6-3.5 6 3.5 4 1.5 4-1.5 6-3.5 6 3.5 6-3.5"/>
+    <path d="m160 2.5 3 3-3 3-3-3z" fill="#e8ddc8"/>
+  </g>
+</svg>

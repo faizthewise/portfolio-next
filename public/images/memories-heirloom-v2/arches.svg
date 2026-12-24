@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 390 176" preserveAspectRatio="none" fill="none">
+  <defs>
+    <linearGradient id="stone" x1="0" y1="0" x2="0.16" y2="1">
+      <stop stop-color="#fffefa"/>
+      <stop offset=".35" stop-color="#efece5"/>
+      <stop offset=".75" stop-color="#f9f8f4"/>
+      <stop offset="1" stop-color="#f9f8f4" stop-opacity="0"/>
+    </linearGradient>
+    <linearGradient id="gold" x2="0" y2="1">
+      <stop stop-color="#cab38c"/>
+      <stop offset=".64" stop-color="#d9c8ac"/>
+      <stop offset="1" stop-color="#e8ddc8" stop-opacity=".14"/>
+    </linearGradient>
+    <linearGradient id="powder" x2="0" y2="1">
+      <stop stop-color="#bcd5e7"/>
+      <stop offset=".7" stop-color="#d3e1e9"/>
+      <stop offset="1" stop-color="#dce5eb" stop-opacity=".13"/>
+    </linearGradient>
+  </defs>
+  <g stroke-linecap="round">
+    <!-- Fine paired mouldings suggest the white architectural pelamin. -->
+    <path d="M12 176V102C12 43 90 8 195 8s183 35 183 94v74" stroke="url(#stone)" stroke-width="8"/>
+    <path d="M12 176V102C12 43 90 8 195 8s183 35 183 94v74" stroke="url(#gold)" stroke-width=".9" vector-effect="non-scaling-stroke"/>
+    <path d="M16 176v-74c0-56 75-90 179-90s179 34 179 90v74" stroke="#fff" stroke-width="1.3" vector-effect="non-scaling-stroke"/>
+
+    <path d="M26 176v-72c0-53 70-84 169-84s169 31 169 84v72" stroke="url(#stone)" stroke-width="7"/>
+    <path d="M26 176v-72c0-53 70-84 169-84s169 31 169 84v72" stroke="url(#powder)" stroke-width="1.1" vector-effect="non-scaling-stroke"/>
+    <path d="M29 176v-72c0-51 69-81 166-81s166 30 166 81v72" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+
+    <path d="M40 176v-70c0-45 64-74 155-74s155 29 155 74v70" stroke="url(#stone)" stroke-width="6"/>
+    <path d="M40 176v-70c0-45 64-74 155-74s155 29 155 74v70" stroke="url(#gold)" stroke-width=".9" vector-effect="non-scaling-stroke"/>
+    <path d="M43 176v-70c0-43 63-71 152-71s152 28 152 71v70" stroke="#fff" stroke-width="1" vector-effect="non-scaling-stroke"/>
+  </g>
+</svg>

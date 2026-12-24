@@ -60,7 +60,8 @@
   padding-bottom: calc(
     var(--heirloom-nav) + env(safe-area-inset-bottom) + 32px
   );
-  background: var(--heirloom-canvas);
+  background: var(--heirloom-canvas)
+    url("/images/memories-heirloom-v2/paper.webp") center / 256px repeat;
   color: var(--heirloom-ink);
   font-family: system-ui, sans-serif;
 }
@@ -79,15 +80,17 @@
 .masthead {
   position: relative;
   isolation: isolate;
-  min-height: 176px;
+  min-height: 170px;
   display: flex;
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 43px max(8px, 4%) 18px;
+  padding: 2.6875em max(8px, 4%) calc(2.5em - 22px);
   margin-inline: calc(-1 * var(--gutter));
-  background: url("/images/memories-heirloom-arches.svg") center top /
-    calc(100% - 10px) 100% no-repeat;
+  background: url("/images/memories-heirloom-v2/arches.svg") center top /
+      calc(100% - 10px) min(100%, 205px) no-repeat,
+    url("/images/memories-heirloom-v2/tabur-scatter.svg") center / 180px 150px
+      repeat;
   text-align: center;
 }
 
@@ -95,22 +98,51 @@
 .masthead::after {
   position: absolute;
   z-index: -1;
-  bottom: -2px;
-  width: min(27%, 126px);
-  aspect-ratio: 130 / 125;
-  background: url("/images/memories-heirloom-flowers.svg") center / contain
-    no-repeat;
+  bottom: -3px;
+  width: min(29%, 138px);
+  aspect-ratio: 450 / 318;
+  background-position: bottom center;
+  background-size: contain;
+  background-repeat: no-repeat;
   content: "";
   pointer-events: none;
 }
 
 .masthead::before {
-  left: 3px;
+  left: 0;
+  background-image: url("/images/memories-heirloom-v2/flowers-left.webp");
 }
 
 .masthead::after {
-  right: 3px;
-  transform: scaleX(-1) rotate(3deg);
+  right: 0;
+  background-image: url("/images/memories-heirloom-v2/flowers-right.webp");
+}
+
+.songketCorners {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.songketCorners::before,
+.songketCorners::after {
+  position: absolute;
+  top: 0;
+  width: min(20%, 98px);
+  aspect-ratio: 1;
+  background: url("/images/memories-heirloom-v2/corner-left.webp") center /
+    contain no-repeat;
+  content: "";
+}
+
+.songketCorners::before {
+  left: 0;
+}
+
+.songketCorners::after {
+  right: 0;
+  transform: scaleX(-1);
 }
 
 .metadata {
@@ -138,26 +170,23 @@
   text-align: center;
 }
 
+.ampersand {
+  display: inline-block;
+  margin-inline: -0.04em;
+  font-family: var(--heirloom-serif);
+  font-size: 0.7em;
+  font-style: italic;
+  font-weight: 500;
+  vertical-align: 0.08em;
+}
+
 .divider {
-  display: flex;
-  width: 100px;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  margin: 0 auto 5px;
-  color: var(--heirloom-gold);
-}
-
-.divider::before,
-.divider::after {
-  height: 1px;
-  flex: 1;
-  background: linear-gradient(to right, transparent, var(--heirloom-gold));
-  content: "";
-}
-
-.divider::after {
-  transform: scaleX(-1);
+  width: 156px;
+  max-width: 75%;
+  height: 24px;
+  margin: 0 auto 4px;
+  background: url("/images/memories-heirloom-v2/divider.svg") center / contain
+    no-repeat;
 }
 
 .invitation h1,
@@ -185,7 +214,7 @@
 
 .cameraSection,
 .section {
-  margin-top: 28px;
+  margin-top: 26px;
 }
 
 .cameraHeading {
@@ -210,7 +239,7 @@
 }
 
 .allowance {
-  font-weight: 600;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -220,13 +249,13 @@
 
 .exposureMeter {
   display: flex;
-  gap: clamp(2px, 0.85vw, 4px);
+  gap: clamp(2px, 0.95vw, 4px);
   margin-top: 8px;
 }
 
 .exposureMeter span {
   min-width: 0;
-  height: 6px;
+  height: 4px;
   flex: 1 1 0;
   border-radius: 2px;
   background: var(--heirloom-silver);
@@ -286,11 +315,13 @@
   position: absolute;
   z-index: -1;
   inset: 0 auto 0 0;
-  width: min(27%, 104px);
-  background: url("/images/memories-heirloom-songket.svg") left center / 56px
-    56px repeat-x;
-  mask-image: linear-gradient(to right, #000, transparent 100%);
-  opacity: 0.065;
+  width: min(31%, 120px);
+  background: url("/images/memories-heirloom-v2/pucuk-rebung.svg") left bottom /
+      36px 18px repeat-x,
+    url("/images/memories-heirloom-v2/texture.webp") center / 180px 180px
+      no-repeat;
+  mask-image: linear-gradient(to right, #000 15%, transparent 100%);
+  opacity: 0.48;
   content: "";
   pointer-events: none;
 }
@@ -331,19 +362,53 @@
 }
 
 .contributionCard {
+  position: relative;
+  isolation: isolate;
   display: flex;
   min-height: 118px;
   flex-direction: column;
   align-items: flex-start;
-  padding: 14px 16px 13px;
+  padding: 12px 16px 11px;
   border: 1px solid var(--heirloom-silver);
   border-radius: 18px;
   background: var(--heirloom-white);
   text-align: left;
 }
 
-.contributionCard svg {
-  margin-bottom: 11px;
+.wishCard {
+  border-color: #dac8a6;
+  background: #fffdf8;
+}
+
+.voiceCard {
+  border-color: #c8d9e5;
+  background: #eef4f8;
+}
+
+.contributionCard::after {
+  position: absolute;
+  z-index: -1;
+  top: 12px;
+  right: 12px;
+  width: 27px;
+  height: 27px;
+  background: url("/images/memories-heirloom-v2/bunga-pecah-lapan.svg") center /
+    contain no-repeat;
+  opacity: 0.27;
+  content: "";
+  pointer-events: none;
+}
+
+.voiceCard::after {
+  background-image: url("/images/memories-heirloom-v2/bunga-tabur.svg");
+}
+
+.cardArtwork {
+  width: 48px;
+  height: 48px;
+  margin-bottom: 8px;
+  object-fit: contain;
+  pointer-events: none;
 }
 
 .cardTitle {
@@ -380,8 +445,10 @@
 }
 
 .gallerySection {
-  padding-top: 23px;
-  border-top: 1px solid var(--heirloom-silver);
+  position: relative;
+  padding-top: 26px;
+  background: url("/images/memories-heirloom-v2/divider-simple.svg") center top /
+    100% 11px no-repeat;
 }
 
 .galleryDescription {
@@ -411,6 +478,10 @@
   text-align: center;
 }
 
+.emptyGallery > img {
+  pointer-events: none;
+}
+
 .emptyGallery p {
   max-width: 28ch;
   margin: 0;
@@ -429,7 +500,7 @@
 .photoGrid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 6px;
+  gap: 7px;
 }
 
 .photoGrid[data-count="1"] {
@@ -455,8 +526,10 @@
   align-content: center;
   aspect-ratio: 4 / 3;
   overflow: hidden;
-  border-radius: 12px;
+  border: 3px solid #fffdfa;
+  border-radius: 9px;
   background: var(--heirloom-mist);
+  box-shadow: 0 0 0 1px var(--heirloom-silver);
 }
 
 .previewPhoto img {
@@ -499,52 +572,114 @@
 }
 
 .wishPreview {
-  padding: 16px;
+  position: relative;
+  padding: 16px 18px;
   margin: 0;
-  border: 1px solid var(--heirloom-silver);
-  border-radius: 16px;
-  background: var(--heirloom-white);
+  border: 1px solid #e8ddc8;
+  border-radius: 14px;
+  background: #fbfaf7 url("/images/memories-heirloom-v2/paper.webp") center /
+    256px repeat;
+}
+
+.wishQuote {
+  display: block;
+  height: 0.48em;
+  color: var(--heirloom-gold);
+  font-family: var(--heirloom-serif);
+  font-size: 3.25rem;
+  line-height: 1;
 }
 
 .wishPreview blockquote {
-  display: -webkit-box;
   margin: 0;
-  overflow: hidden;
   color: var(--heirloom-ink);
-  font-size: 1rem;
-  line-height: 1.45;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 4;
+  font-family: var(--heirloom-serif);
+  font-size: 1.375rem;
+  font-style: italic;
+  font-weight: 500;
+  line-height: 1.32;
+  white-space: pre-wrap;
 }
 
 .wishPreview figcaption {
-  margin-top: 8px;
+  margin-top: 10px;
   color: var(--heirloom-muted);
   font-size: 0.875rem;
-  font-weight: 600;
+  font-weight: 500;
+}
+
+.wishPreview figcaption::before {
+  display: inline-block;
+  width: 14px;
+  height: 1px;
+  margin-right: 7px;
+  vertical-align: middle;
+  background: var(--heirloom-gold);
+  content: "";
 }
 
 .voicePreview {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  min-height: 62px;
+  min-height: 84px;
   align-items: center;
-  gap: 12px;
-  padding: 10px 16px;
-  border: 1px solid var(--heirloom-silver);
-  border-radius: 16px;
+  gap: 13px;
+  padding: 14px 16px;
+  border: 1px solid #c8d9e5;
+  border-radius: 14px;
   background: var(--heirloom-mist);
 }
 
-.voicePreview span {
+.voicePreview::after {
+  position: absolute;
+  z-index: -1;
+  top: 9px;
+  right: 10px;
+  width: 38px;
+  height: 38px;
+  background: url("/images/memories-heirloom-v2/bunga-pecah-lapan.svg") center /
+    contain no-repeat;
+  opacity: 0.16;
+  content: "";
+  pointer-events: none;
+}
+
+.voiceBadge {
+  display: grid;
+  width: 46px;
+  height: 46px;
+  flex: none;
+  place-items: center;
+  border: 1px solid #c9d8e3;
+  border-radius: 50%;
+  background: #fafcfd;
+}
+
+.voiceDetails {
   display: grid;
   min-width: 0;
   flex: 1;
   gap: 2px;
 }
 
-.voicePreview small {
+.voiceDetails small {
   color: var(--heirloom-muted);
   font-size: 0.875rem;
+}
+
+.voiceDetails strong {
+  color: var(--heirloom-ink);
+  font-weight: 600;
+}
+
+.voiceListen {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 4px;
+  font-size: 0.875rem;
+  font-weight: 600;
 }
 
 .previewState {
@@ -677,7 +812,7 @@
 
 @media (max-width: 359px) {
   .masthead {
-    padding-top: 35px;
+    padding-top: 2.1875em;
     min-height: 158px;
   }
 

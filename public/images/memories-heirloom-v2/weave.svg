@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 48 48" fill="none">
+  <defs>
+    <g id="flower" stroke-width=".6">
+      <path d="M0-14h2v3h3v3h3v3h3v3h3v4h-3v3H8v3H5v3H2v3h-4v-3h-3V8h-3V5h-3V2h-3v-4h3v-3h3v-3h3v-3h3v-3z" stroke="#e8ddc8"/>
+      <path d="M0-10 10 0 0 10-10 0z" stroke="#bcd5e7"/>
+      <path d="M0-7v4l3-3v4l4 2-4 2v4L0 3v4L-3 3v3l-1-4-3-2 3-2 1-4v3z" fill="#bcd5e7"/>
+      <path d="m0-2 2 2-2 2-2-2z" fill="#e8ddc8"/>
+    </g>
+  </defs>
+  <g stroke="#bcd5e7" stroke-width=".45">
+    <path d="M0 0 24 24 48 0M0 48l24-24 24 24"/>
+    <path d="M0 8 16 24 0 40m48-32L32 24l16 16"/>
+    <path d="M8 0 24 16 40 0M8 48l16-16 16 16"/>
+  </g>
+  <use href="#flower" transform="translate(24 24)"/>
+  <use href="#flower" transform="translate(0 0) scale(.45)"/>
+  <use href="#flower" transform="translate(48 0) scale(.45)"/>
+  <use href="#flower" transform="translate(0 48) scale(.45)"/>
+  <use href="#flower" transform="translate(48 48) scale(.45)"/>
+</svg>

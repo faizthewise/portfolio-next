@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 150" width="180" height="150" fill="none">
+  <defs>
+    <g id="flower" stroke="#b69b68" stroke-width="1.1">
+      <path d="M10 1h4v3h2v2h2v2h2v2h3v4h-3v2h-2v2h-2v2h-2v3h-4v-3H8v-2H6v-2H4v-2H1v-4h3V8h2V6h2V4h2z"/>
+      <path d="m12 6 6 6-6 6-6-6z"/>
+      <path d="m12 9 3 3-3 3-3-3z" fill="#b69b68"/>
+    </g>
+  </defs>
+  <g opacity=".055">
+    <use href="#flower" transform="translate(8 31) scale(.66)"/>
+    <use href="#flower" transform="translate(123 13) scale(.5)"/>
+    <use href="#flower" transform="translate(55 117) scale(.58)"/>
+    <use href="#flower" transform="translate(150 94) scale(.42)"/>
+  </g>
+</svg>
