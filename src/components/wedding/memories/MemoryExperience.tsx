@@ -81,6 +81,14 @@ import {
   type GalleryStatus,
   type GalleryTab,
 } from "./MemoryGallery";
+import { MemoryGroomGallery } from "./MemoryGroomGallery";
+import { MemoryGroomPhotos } from "./MemoryGroomPhotos";
+import { createGalleryMemory } from "./galleryMemory";
+import {
+  answerDeadline,
+  contributionStep,
+  feedStatus,
+} from "@/lib/wedding/memoriesGalleryState";
 import { MemoryGalleryPhoto } from "./MemoryGalleryPhoto";
 import {
   useMemoryPhotoViewer,
@@ -113,6 +121,7 @@ import styles from "./Memories.module.css";
 import homeStyles from "./MemoryGuestHome.module.css";
 import groomHomeStyles from "./MemoryGroomHome.module.css";
 import galleryStyles from "./MemoryGallery.module.css";
+import groomGalleryStyles from "./MemoryGroomGallery.module.css";
 
 type GuestPanel = "voice" | "wish" | "upload" | "identity";
 type IdentityIntent = "camera" | "review" | "upload" | "voice" | "wish";
@@ -128,6 +137,9 @@ const identityCopy: Record<IdentityIntent, string> = {
   voice: "Your name will appear with your voice note.",
   wish: "Your name will appear with your wish in the shared gallery.",
 };
+
+// The groom gallery shows a smaller first page; later pages are the usual size.
+const groomHeadPageSize = 18;
 
 const photoVisibility =
   "Anyone with the album link can view the photos you share.";
@@ -176,6 +188,9 @@ export function MemoryExperience({
   });
   const [photoStatus, setPhotoStatus] = useState<GalleryStatus>("loading");
   const [myPhotoStatus, setMyPhotoStatus] = useState<GalleryStatus>("loading");
+  const [photosFromServer, setPhotosFromServer] = useState(false);
+  const [myPhotosFromServer, setMyPhotosFromServer] = useState(false);
+  const [photosOverdue, setPhotosOverdue] = useState(false);
   const [photoAttempt, setPhotoAttempt] = useState(0);
   const [myPhotoAttempt, setMyPhotoAttempt] = useState(0);
   const [personalPhotosRequested, setPersonalPhotosRequested] = useState(false);
@@ -186,6 +201,9 @@ export function MemoryExperience({
   const [favoriteAttempt, setFavoriteAttempt] = useState(0);
   const [favoritePendingIds, setFavoritePendingIds] = useState<string[]>([]);
   const favoriteReads = useRef(new Set<string>());
+  const favoriteReading = useRef(new Set<string>());
+  const loadingPage = useRef(false);
+  const releaseGuestSignIn = useRef<() => void>();
   const favoriteWrites = useRef(new Set<string>());
   const favoriteVersions = useRef(new Map<string, number>());
   const [voiceUploadNotice, setVoiceUploadNotice] = useState<string>();
@@ -223,6 +241,7 @@ export function MemoryExperience({
     state: QuotaState;
   }>();
   const [quotaAttempt, setQuotaAttempt] = useState(0);
+  const [addPhotoPending, setAddPhotoPending] = useState(false);
   const [photoCount, setPhotoCount] = useState(0);
   const [guestUid, setGuestUid] = useState("");
   const [uploadStorageStatus, setUploadStorageStatus] =
@@ -261,6 +280,9 @@ export function MemoryExperience({
   const isGallery = page === "gallery";
   const isAlbum = page === "my-album";
   const isGroomHome = side === "groom" && page === "guest";
+  const isGroomGallery = side === "groom" && isGallery;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const galleryMemory = useMemo(createGalleryMemory, [eventId]);
   const albumTab: AlbumTab =
     router.query.tab === "uploads" ? "uploads" : "photos";
   const albumHref = memoryPath(side, "my-album");
@@ -351,7 +373,10 @@ export function MemoryExperience({
     checking: checkingThumbnails,
     failed: photoPreviewFailed,
     retry: retryPhotoPreviews,
-  } = usePhotoThumbnails(gridItems.map(({ request }) => request));
+  } = usePhotoThumbnails(
+    // The groom gallery loads thumbnails by visibility, one tile at a time.
+    isGroomGallery ? [] : gridItems.map(({ request }) => request)
+  );
   const availableItems = gridItems.flatMap((item): GridPhoto[] => {
     const result = photoThumbnails.get(
       getStyledPhotoKey(item.request, "thumbnail")
@@ -394,6 +419,34 @@ export function MemoryExperience({
     : photoStatus === "ready" && checkingThumbnails && !galleryPhotos.length
     ? "loading"
     : photoStatus;
+  const groomFeed = {
+    rows: showPersonalPhotos ? myPhotos.length : photos.length,
+    fromServer: showPersonalPhotos ? myPhotosFromServer : photosFromServer,
+    online,
+  };
+  const groomStatus: GalleryStatus =
+    showPersonalPhotos && !guestUid && quotaState === "error"
+      ? "error"
+      : showPersonalPhotos
+      ? myPhotoStatus
+      : photoStatus;
+  const awaitingPhotos =
+    isGroomGallery &&
+    galleryTab === "photos" &&
+    feedStatus(groomStatus, { ...groomFeed, overdue: false }) === "loading";
+  useEffect(() => {
+    setPhotosOverdue(false);
+    if (!awaitingPhotos) return;
+    const timer = window.setTimeout(
+      () => setPhotosOverdue(true),
+      answerDeadline
+    );
+    return () => window.clearTimeout(timer);
+  }, [awaitingPhotos, showPersonalPhotos, photoAttempt, myPhotoAttempt]);
+  const groomPhotoStatus = feedStatus(groomStatus, {
+    ...groomFeed,
+    overdue: photosOverdue,
+  });
   useEffect(() => {
     try {
       const storedName = window.localStorage.getItem(`memories-name-${side}`);
@@ -415,6 +468,8 @@ export function MemoryExperience({
     setMyHasMore(false);
     myPageCursorRef.current = resetMemoryPage();
     favoriteReads.current.clear();
+    favoriteReading.current.clear();
+    loadingPage.current = false;
     favoriteWrites.current.clear();
     favoriteVersions.current.clear();
     setFavoritePendingIds([]);
@@ -453,7 +508,18 @@ export function MemoryExperience({
         ...rows,
       ]);
     };
-    const uidReady = getWeddingGuest().then((uid) => {
+    // Signing in restarts Firestore's connection. The groom gallery can be
+    // read without it, so let the first photos arrive before doing so.
+    // Retries never wait: the photos they would wait for are already settled.
+    let signInTimer: number | undefined;
+    const firstPhotos =
+      isGroomGallery && quotaAttempt === 0
+        ? new Promise<void>((resolve) => {
+            releaseGuestSignIn.current = resolve;
+            signInTimer = window.setTimeout(resolve, 5000);
+          })
+        : Promise.resolve();
+    const uidReady = firstPhotos.then(getWeddingGuest).then((uid) => {
       if (!cancelled) setGuestUid(uid);
       return uid;
     });
@@ -500,8 +566,17 @@ export function MemoryExperience({
     });
     return () => {
       cancelled = true;
+      window.clearTimeout(signInTimer);
     };
+    // The page only matters to the first sign-in; changing it must not
+    // re-read the allowance.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [eventId, quotaAttempt]);
+
+  useEffect(() => {
+    if (!isGroomGallery || galleryTab !== "photos" || photoStatus !== "loading")
+      releaseGuestSignIn.current?.();
+  }, [isGroomGallery, galleryTab, photoStatus]);
 
   useEffect(() => {
     if (isAlbum) setPersonalPhotosRequested(true);
@@ -576,9 +651,11 @@ export function MemoryExperience({
       setPhotos,
       setCursor,
       setHasMore,
-      setPhotoStatus
+      setPhotoStatus,
+      side === "groom" ? groomHeadPageSize : undefined,
+      setPhotosFromServer
     );
-  }, [eventId, wantsPublicPhotos, photoAttempt]);
+  }, [eventId, side, wantsPublicPhotos, photoAttempt]);
 
   useEffect(() => {
     if (!guestUid || !wantsPersonalPhotos) return;
@@ -590,7 +667,9 @@ export function MemoryExperience({
       setMyPhotos,
       setMyCursor,
       setMyHasMore,
-      setMyPhotoStatus
+      setMyPhotoStatus,
+      undefined,
+      setMyPhotosFromServer
     );
   }, [eventId, guestUid, wantsPersonalPhotos, myPhotoAttempt]);
   useEffect(
@@ -602,17 +681,20 @@ export function MemoryExperience({
   useEffect(() => {
     if (!guestUid) return;
     const reads = favoriteReads.current;
+    const reading = favoriteReading.current;
     const ids = Array.from(
       new Set([...photos, ...myPhotos].map((photo) => photo.id))
-    ).filter((id) => !reads.has(id));
+    ).filter((id) => !reads.has(id) && !reading.has(id));
     if (!ids.length) return;
-    let active = true;
+    // A later snapshot must not restart reads that are still on their way.
+    const active = () => activeRef.current && eventScopeRef.current === eventId;
     const versions = ids.map((id) => favoriteVersions.current.get(id));
+    ids.forEach((id) => reading.add(id));
     setFavoriteLoadPending(true);
     setFavoriteLoadError(false);
     void readFavoriteIds(eventId, ids)
       .then((favorites) => {
-        if (!active) return;
+        if (!active()) return;
         const loaded = new Set(favorites);
         ids.forEach((id) => reads.add(id));
         setFavoriteIds((current) => {
@@ -630,16 +712,14 @@ export function MemoryExperience({
         });
       })
       .catch((reason) => {
-        if (!active) return;
+        if (!active()) return;
         console.warn("Could not read Wedding Memories favourites", reason);
         setFavoriteLoadError(true);
       })
       .finally(() => {
-        if (active) setFavoriteLoadPending(false);
+        ids.forEach((id) => reading.delete(id));
+        if (active()) setFavoriteLoadPending(reading.size > 0);
       });
-    return () => {
-      active = false;
-    };
   }, [photos, myPhotos, eventId, guestUid, favoriteAttempt]);
 
   function changeGalleryTab(tab: GalleryTab) {
@@ -663,8 +743,34 @@ export function MemoryExperience({
   }
 
   function contributeFromGallery() {
-    if (quotaState === "ready" && remainingPhotos > 0) openCamera();
+    releaseGuestSignIn.current?.();
+    const step = contributionStep(quotaState, remainingPhotos);
+    // The bride gallery keeps sending an unready guest Home.
+    if (step === "wait" && isGroomGallery) setAddPhotoPending(true);
+    else if (step === "camera") openCamera();
     else void router.push(memoryPath(side));
+  }
+
+  // A tap made before the allowance was known carries on once it is.
+  useEffect(() => {
+    if (!addPhotoPending) return;
+    const step = contributionStep(quotaState, remainingPhotos);
+    if (step === "wait") return;
+    setAddPhotoPending(false);
+    if (!isGroomGallery) return;
+    if (step === "camera") openCamera();
+    else void router.push(memoryPath(side));
+    // Only a change in readiness should act on the pending tap.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [addPhotoPending, quotaState]);
+
+  useEffect(() => {
+    setAddPhotoPending(false);
+  }, [galleryTab, page, eventId]);
+
+  function changeGalleryFilters(next: GalleryFilters) {
+    if (next.scope === "my") setPersonalPhotosRequested(true);
+    setGalleryFilters(next);
   }
 
   function retryPersonalPhotos() {
@@ -728,6 +834,8 @@ export function MemoryExperience({
   }
 
   function openPanel(panel: Exclude<GuestPanel, "identity">) {
+    releaseGuestSignIn.current?.();
+    setAddPhotoPending(false);
     rememberSurfaceTrigger();
     setError("");
     setVoiceUploadNotice(undefined);
@@ -1294,6 +1402,7 @@ export function MemoryExperience({
     const nextCursor = personal ? myCursor : cursor;
     if (
       !nextCursor ||
+      loadingPage.current ||
       loadingMore ||
       checkingThumbnails ||
       !(personal ? myHasMore && guestUid : hasMore)
@@ -1304,6 +1413,7 @@ export function MemoryExperience({
     const setRows = personal ? setMyPhotos : setPhotos;
     const setNextCursor = personal ? setMyCursor : setCursor;
     const setMore = personal ? setMyHasMore : setHasMore;
+    loadingPage.current = true;
     setLoadingMore(true);
     setPhotoPageError(undefined);
     tracker.current = beginMemoryPage(tracker.current);
@@ -1327,6 +1437,7 @@ export function MemoryExperience({
       if (activeRef.current && eventScopeRef.current === eventId)
         setPhotoPageError(scope);
     } finally {
+      loadingPage.current = false;
       if (activeRef.current && eventScopeRef.current === eventId)
         setLoadingMore(false);
     }
@@ -1411,6 +1522,27 @@ export function MemoryExperience({
       />
     ));
   }
+  const galleryMessages = (
+    <>
+      {galleryTab === "wishes" && (
+        <MemoryGalleryWishes
+          wishes={wishesFeed.rows}
+          status={wishesFeed.status}
+          onRetry={wishesFeed.retry}
+          onContribute={() => openPanel("wish")}
+        />
+      )}
+      {galleryTab === "voice-notes" && (
+        <MemoryGalleryVoices
+          voices={voicesFeed.rows}
+          status={voicesFeed.status}
+          suspendPlayback={Boolean(guestPanel) || cameraOpen}
+          onRetry={voicesFeed.retry}
+          onContribute={() => openPanel("voice")}
+        />
+      )}
+    </>
+  );
   const photoSuccess = confirmedPhotoCount
     ? `${confirmedPhotoCount} ${
         confirmedPhotoCount === 1 ? "photo" : "photos"
@@ -1466,7 +1598,9 @@ export function MemoryExperience({
       data-memory-theme={event.theme}
       tabIndex={-1}
       className={`${
-        isGallery
+        isGroomGallery
+          ? groomGalleryStyles.page
+          : isGallery
           ? `${homeStyles.galleryPage} ${galleryStyles.page}`
           : isGroomHome
           ? groomHomeStyles.page
@@ -1488,6 +1622,19 @@ export function MemoryExperience({
           rel="canonical"
           href={memoryCanonicalUrl(side, page === "guest" ? "" : page)}
         />
+        {isGroomGallery &&
+          process.env.NEXT_PUBLIC_WEDDING_EMULATORS !== "1" &&
+          [
+            "https://firestore.googleapis.com",
+            "https://firebasestorage.googleapis.com",
+          ].map((origin) => (
+            <link
+              key={origin}
+              rel="preconnect"
+              href={origin}
+              crossOrigin="anonymous"
+            />
+          ))}
       </Head>
       {isAlbum ? (
         <MemoryAlbum
@@ -1535,6 +1682,68 @@ export function MemoryExperience({
         >
           {renderSharedPhotos(availableItems, myHasMore || checkingThumbnails)}
         </MemoryAlbum>
+      ) : isGroomGallery ? (
+        <MemoryGroomGallery
+          coupleNames={coupleNames}
+          welcome={settings?.welcome}
+          tab={galleryTab}
+          memory={galleryMemory}
+          onTabChange={changeGalleryTab}
+        >
+          {galleryTab === "photos" ? (
+            <MemoryGroomPhotos
+              eventId={eventId}
+              guestUid={guestUid}
+              memory={galleryMemory}
+              items={gridItems}
+              filters={galleryFilters}
+              status={groomPhotoStatus}
+              hasMore={showPersonalPhotos ? myHasMore : hasMore}
+              loadingMore={loadingMore}
+              loadMoreFailed={
+                photoPageError === (showPersonalPhotos ? "personal" : "public")
+              }
+              favoriteIds={favoriteIds}
+              favoritesLoading={
+                !guestUid ||
+                favoriteLoadPending ||
+                gridItems.some(
+                  ({ photo }) => !favoriteReads.current.has(photo.id)
+                )
+              }
+              favoriteLoadFailed={
+                favoriteLoadError || (!guestUid && quotaState === "error")
+              }
+              favoriteError={favoriteError}
+              isFavoritePending={isFavoritePending}
+              onFavorite={toggleFavorite}
+              onMissing={hideMissingPhoto}
+              onOpen={(...args) => {
+                setAddPhotoPending(false);
+                photoViewer.open(...args);
+              }}
+              onOpenFilters={() => {
+                releaseGuestSignIn.current?.();
+                setAddPhotoPending(false);
+              }}
+              onFiltersChange={changeGalleryFilters}
+              onLoadMore={() => void loadMorePhotos(showPersonalPhotos)}
+              onRetry={retryGalleryPhotos}
+              onContribute={contributeFromGallery}
+              contributePending={addPhotoPending}
+              overlayOpen={
+                cameraOpen ||
+                protectingPhotos ||
+                Boolean(guestPanel) ||
+                Boolean(photoViewer.viewer)
+              }
+              backgroundRef={mainRef}
+              fontClassName={weddingFonts.memory}
+            />
+          ) : (
+            galleryMessages
+          )}
+        </MemoryGroomGallery>
       ) : isGallery ? (
         <MemoryGallery
           coupleNames={coupleNames}
@@ -1549,10 +1758,7 @@ export function MemoryExperience({
           {galleryTab === "photos" && (
             <MemoryGalleryPhotos
               filters={galleryFilters}
-              onFiltersChange={(next) => {
-                if (next.scope === "my") setPersonalPhotosRequested(true);
-                setGalleryFilters(next);
-              }}
+              onFiltersChange={changeGalleryFilters}
               guests={galleryGuests}
               count={galleryPhotos.length}
               photoPreviewFailed={photoPreviewFailed}
@@ -1577,23 +1783,7 @@ export function MemoryExperience({
               )}
             </MemoryGalleryPhotos>
           )}
-          {galleryTab === "wishes" && (
-            <MemoryGalleryWishes
-              wishes={wishesFeed.rows}
-              status={wishesFeed.status}
-              onRetry={wishesFeed.retry}
-              onContribute={() => openPanel("wish")}
-            />
-          )}
-          {galleryTab === "voice-notes" && (
-            <MemoryGalleryVoices
-              voices={voicesFeed.rows}
-              status={voicesFeed.status}
-              suspendPlayback={Boolean(guestPanel) || cameraOpen}
-              onRetry={voicesFeed.retry}
-              onContribute={() => openPanel("voice")}
-            />
-          )}
+          {galleryMessages}
         </MemoryGallery>
       ) : isGroomHome ? (
         <MemoryGroomHome
@@ -1658,7 +1848,7 @@ export function MemoryExperience({
         </MemoryGuestHub>
       )}
       <MemoryGuestNav
-        groomHome={isGroomHome}
+        groomHome={isGroomHome || isGroomGallery}
         homeHref={homeHref}
         galleryHref={galleryHref}
         isGallery={isGallery}
@@ -2043,25 +2233,32 @@ function watchPhotos(
   setRows: React.Dispatch<React.SetStateAction<MemoryPhoto[]>>,
   setCursor: (cursor: PhotoCursor | undefined) => void,
   setMore: (more: boolean) => void,
-  setStatus: (status: GalleryStatus) => void
+  setStatus: (status: GalleryStatus) => void,
+  pageSize?: number,
+  setFromServer?: (fromServer: boolean) => void
 ) {
   return observeGalleryFeed(
     (onRows, onError) =>
       subscribePhotos(
         eventId,
-        (rows, cursor, more) => onRows({ rows, cursor, more }),
+        (rows, cursor, more, fromCache) =>
+          onRows({ rows, cursor, more, fromCache }),
         onError,
-        uid
+        uid,
+        pageSize
       ),
     ({
       rows,
       cursor,
       more,
+      fromCache,
     }: {
       rows: MemoryPhoto[];
       cursor?: PhotoCursor;
       more?: boolean;
+      fromCache?: boolean;
     }) => {
+      setFromServer?.(!fromCache);
       setRows((current) => mergeMemoryRows(current, rows));
       tracker.current = applyMemoryHead(tracker.current, cursor, more ?? false);
       setCursor(tracker.current.cursor);

@@ -30,12 +30,28 @@ export function applyMemoryTail<Cursor>(
   return { cursor, hasMore, paged: true };
 }
 
+// Snapshot metadata changes emit identical rows. Keeping the same array avoids
+// repeating work such as favourite reads.
+function unchangedRows<Row>(current: Row[], next: Row[]) {
+  return current.length === next.length &&
+    next.every(
+      (row, index) =>
+        row === current[index] ||
+        JSON.stringify(row) === JSON.stringify(current[index])
+    )
+    ? current
+    : next;
+}
+
 export function mergeMemoryRows<Row extends { id: string }>(
   current: Row[],
   incoming: Row[]
 ): Row[] {
   const incomingIds = new Set(incoming.map((row) => row.id));
-  return [...incoming, ...current.filter((row) => !incomingIds.has(row.id))];
+  return unchangedRows(current, [
+    ...incoming,
+    ...current.filter((row) => !incomingIds.has(row.id)),
+  ]);
 }
 
 export function appendMemoryRows<Row extends { id: string }>(
@@ -43,5 +59,6 @@ export function appendMemoryRows<Row extends { id: string }>(
   incoming: Row[]
 ): Row[] {
   const known = new Set(current.map((row) => row.id));
-  return [...current, ...incoming.filter((row) => !known.has(row.id))];
+  const added = incoming.filter((row) => !known.has(row.id));
+  return added.length ? [...current, ...added] : current;
 }

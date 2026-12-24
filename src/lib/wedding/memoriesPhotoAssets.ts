@@ -4,7 +4,10 @@ import { getWeddingStorage } from "./firebase";
 import { renderWeddingPhoto, type PhotoFilm } from "./memoriesRender";
 import {
   isWeddingPhotoOriginal,
+  isWeddingPhotoUploadKey,
   WEDDING_PHOTO_THUMBNAIL_SIZE,
+  WEDDING_STORAGE_BUCKET,
+  type ThumbnailWidth,
 } from "./memoriesPhotoPreview";
 import {
   resolveWeddingPhotoTime,
@@ -18,9 +21,13 @@ export type SharedPhotoAssetRequest = {
   film: PhotoFilm;
   recordedAt?: number;
   sharedAt?: number;
+  // Asks for a sized thumbnail that never falls back to the original.
+  thumbnailWidth?: ThumbnailWidth;
 };
 
 export type StyledPhotoAsset = {
+  // The variant a thumbnail was made for; it can also serve smaller requests.
+  sourceWidth?: number;
   blob: Blob;
   width: number;
   height: number;
@@ -38,6 +45,10 @@ type AssetState = {
 };
 
 const fullSize = 4096;
+const metadataTimeout = 12_000;
+const thumbnailTimeout = 15_000;
+const photoTimeoutCode = "wedding/photo-timeout";
+const originalFallbackTimeout = 60_000;
 const megabyte = 1024 * 1024;
 
 class PhotoCache<T> {
@@ -77,7 +88,7 @@ class PhotoCache<T> {
 
 type Original = { blob: Blob; captureTime?: number };
 const originals = new PhotoCache<Original>(12, 32 * megabyte);
-const thumbnails = new PhotoCache<StyledPhotoAsset>(72, 8 * megabyte);
+const thumbnails = new PhotoCache<StyledPhotoAsset>(400, 20 * megabyte);
 const fullPhotos = new PhotoCache<StyledPhotoAsset>(4, 24 * megabyte);
 const pendingOriginals = new Map<string, Promise<Original>>();
 const pendingAssets = new Map<string, Promise<StyledPhotoAsset>>();
@@ -134,6 +145,10 @@ export function isMissingPhotoObject(error: unknown) {
   );
 }
 
+export function isPhotoTimeout(error: unknown) {
+  return (error as { code?: string } | null)?.code === photoTimeoutCode;
+}
+
 export function getStyledPhotoKey(
   request: SharedPhotoAssetRequest,
   variant: PhotoVariant
@@ -167,6 +182,135 @@ function getOriginal(
   }).finally(() => pendingOriginals.delete(key));
   pendingOriginals.set(key, read);
   return read;
+}
+
+function missingPhotoError() {
+  return Object.assign(new Error("The photo is no longer available."), {
+    code: "storage/object-not-found",
+  });
+}
+
+async function fetchWithin<T>(
+  url: string,
+  milliseconds: number,
+  signal: AbortSignal | undefined,
+  init: RequestInit,
+  read: (response: Response) => Promise<T>
+) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    abort();
+  }, milliseconds);
+  signal?.addEventListener("abort", abort);
+  try {
+    return await read(await fetch(url, { ...init, signal: controller.signal }));
+  } catch (error) {
+    if (!timedOut) throw error;
+    throw Object.assign(new Error("The photo took too long to load."), {
+      code: photoTimeoutCode,
+    });
+  } finally {
+    clearTimeout(timer);
+    signal?.removeEventListener("abort", abort);
+  }
+}
+
+// A plain GET of public metadata avoids the SDK's preflight and its retries,
+// which can hold a worker for minutes.
+function readPhotoGeneration(path: string) {
+  const storage =
+    process.env.NEXT_PUBLIC_WEDDING_EMULATORS === "1"
+      ? "http://127.0.0.1:9199"
+      : "https://firebasestorage.googleapis.com";
+  return fetchWithin(
+    `${storage}/v0/b/${WEDDING_STORAGE_BUCKET}/o/${encodeURIComponent(path)}`,
+    metadataTimeout,
+    undefined,
+    { cache: "no-store" },
+    async (response) => {
+      if (response.status === 404) throw missingPhotoError();
+      if (!response.ok) throw new Error("Could not check a photo.");
+      // The response also carries download tokens, which are never kept.
+      const { generation } = await response.json();
+      return String(generation);
+    }
+  );
+}
+
+function fetchSizedThumbnail(
+  params: Record<string, string>,
+  signal?: AbortSignal
+) {
+  return fetchWithin(
+    `/api/wedding-photo-thumbnail?${new URLSearchParams(params)}`,
+    thumbnailTimeout,
+    signal,
+    {},
+    async (response) => {
+      if (response.headers.get("X-Wedding-Photo-Missing") === "1")
+        throw missingPhotoError();
+      if (!response.ok || response.headers.get("Content-Type") !== "image/webp")
+        throw Object.assign(
+          new Error("Could not retrieve a photo thumbnail."),
+          {
+            status: response.status,
+          }
+        );
+      const captureHeader = response.headers.get("X-Wedding-Capture-Time");
+      return {
+        blob: await response.blob(),
+        captureTime: captureHeader ? Number(captureHeader) : undefined,
+        generation: response.headers.get("X-Wedding-Photo-Generation"),
+      };
+    }
+  );
+}
+
+async function getSizedThumbnailSource(
+  request: SharedPhotoAssetRequest,
+  width: ThumbnailWidth
+): Promise<Original> {
+  const key = getPhotoOriginalKey(request);
+  const existing = originals.get(key) ?? pendingOriginals.get(key);
+  if (existing) return existing;
+
+  const { originalPath: path, uploadKey } = request;
+  const check = readPhotoGeneration(path);
+  const abandon = new AbortController();
+  // A versioned URL can be requested while the existence check is in flight.
+  const preview =
+    uploadKey && isWeddingPhotoUploadKey(uploadKey)
+      ? fetchSizedThumbnail(
+          { path, uploadKey, width: String(width) },
+          abandon.signal
+        )
+      : undefined;
+  preview?.catch(() => undefined);
+  let generation: string;
+  try {
+    generation = await check;
+  } catch (error) {
+    abandon.abort();
+    throw error;
+  }
+  // Nothing is shown unless both answers describe the same object.
+  const early = await preview?.catch((error: unknown) => {
+    // A conflict means this object can't be addressed by its upload key.
+    if ((error as { status?: number }).status === 409) return undefined;
+    throw error;
+  });
+  if (early && early.generation === generation) return early;
+  const current = await fetchSizedThumbnail({
+    path,
+    generation,
+    width: String(width),
+  });
+  if (current.generation !== generation)
+    throw new Error("The photo changed while it was loading.");
+  return current;
 }
 
 function getThumbnailSource(
@@ -213,6 +357,7 @@ async function renderAsset(
   variant: PhotoVariant,
   original: Original
 ): Promise<StyledPhotoAsset> {
+  const thumbnailSize = request.thumbnailWidth ?? WEDDING_PHOTO_THUMBNAIL_SIZE;
   const image = new Image();
   const source = URL.createObjectURL(original.blob);
   let canvas: HTMLCanvasElement | undefined;
@@ -235,11 +380,17 @@ async function renderAsset(
       coupleNames: request.coupleNames,
       time: resolvedTime.time,
       thumbnail,
-      maxDimension: thumbnail ? WEDDING_PHOTO_THUMBNAIL_SIZE : fullSize,
+      maxDimension: thumbnail ? thumbnailSize : fullSize,
     });
     const { width, height } = canvas;
     const blob = await encodePhoto(canvas, thumbnail ? 0.84 : 0.92);
-    return { blob, width, height, ...resolvedTime };
+    return {
+      blob,
+      width,
+      height,
+      ...(thumbnail ? { sourceWidth: thumbnailSize } : {}),
+      ...resolvedTime,
+    };
   } finally {
     image.removeAttribute("src");
     URL.revokeObjectURL(source);
@@ -267,33 +418,64 @@ function derivativeCache(variant: PhotoVariant) {
   return variant === "thumbnail" ? thumbnails : fullPhotos;
 }
 
-export function getStyledPhotoAsset(
+export function peekStyledPhotoAsset(
   request: SharedPhotoAssetRequest,
   variant: PhotoVariant
+) {
+  const asset = derivativeCache(variant).get(
+    getStyledPhotoKey(request, variant)
+  );
+  if (variant === "full" || !asset) return asset;
+  // Previews that ask for no particular width are as well served by 384px.
+  const needed = request.thumbnailWidth ?? 384;
+  return (asset.sourceWidth ?? 0) >= needed ? asset : undefined;
+}
+
+export function getStyledPhotoAsset(
+  request: SharedPhotoAssetRequest,
+  variant: PhotoVariant,
+  { useOriginal = false }: { useOriginal?: boolean } = {}
 ): Promise<StyledPhotoAsset> {
   const key = getStyledPhotoKey(request, variant);
-  const cache = derivativeCache(variant);
-  const cached = cache.get(key);
+  const cached = peekStyledPhotoAsset(request, variant);
   if (cached) return Promise.resolve(cached);
-  const pending = pendingAssets.get(key);
+  const width = variant === "thumbnail" ? request.thumbnailWidth : undefined;
+  const pendingKey = width ? JSON.stringify([key, width, useOriginal]) : key;
+  const pending = pendingAssets.get(pendingKey);
   if (pending) return pending;
 
   // Firebase owns the retry lifecycle. Large originals can complete long after
   // other photos, especially while sharing a mobile connection.
-  const source =
-    variant === "thumbnail"
-      ? getThumbnailSource(request)
-      : getOriginal(request, "full");
+  let source: Promise<Original>;
+  if (variant === "full") source = getOriginal(request, "full");
+  else if (!width) source = getThumbnailSource(request);
+  else if (!useOriginal) source = getSizedThumbnailSource(request, width);
+  else {
+    // The guest asked for this photo specifically. Don't leave them waiting on
+    // the SDK's own retries.
+    source = new Promise((resolve, reject) => {
+      const timer = setTimeout(
+        () => reject(new Error("The photo took too long to load.")),
+        originalFallbackTimeout
+      );
+      void getOriginal(request, "thumbnail")
+        .then(resolve, reject)
+        .finally(() => clearTimeout(timer));
+    });
+  }
   const job = source
     .then((original) =>
       scheduleRender(variant, () => renderAsset(request, variant, original))
     )
     .then((asset) => {
-      cache.set(key, asset, asset.blob.size);
+      const cache = derivativeCache(variant);
+      const current = cache.get(key);
+      if ((current?.sourceWidth ?? 0) <= (asset.sourceWidth ?? 0))
+        cache.set(key, asset, asset.blob.size);
       return asset;
     })
-    .finally(() => pendingAssets.delete(key));
-  pendingAssets.set(key, job);
+    .finally(() => pendingAssets.delete(pendingKey));
+  pendingAssets.set(pendingKey, job);
   return job;
 }
 
@@ -304,8 +486,15 @@ export function useStyledPhotoAsset(
 ): Pick<AssetState, "asset" | "src" | "status"> & { retry: () => void } {
   const [state, setState] = useState<AssetState>({ status: "loading" });
   const [attempt, setAttempt] = useState(0);
-  const { originalPath, uploadKey, coupleNames, film, recordedAt, sharedAt } =
-    request ?? {};
+  const {
+    originalPath,
+    uploadKey,
+    coupleNames,
+    film,
+    recordedAt,
+    sharedAt,
+    thumbnailWidth,
+  } = request ?? {};
 
   const key = request ? getStyledPhotoKey(request, variant) : undefined;
   const retry = useCallback(() => {
@@ -319,7 +508,15 @@ export function useStyledPhotoAsset(
     let active = true;
     let url: string | undefined;
     void getStyledPhotoAsset(
-      { originalPath, uploadKey, coupleNames, film, recordedAt, sharedAt },
+      {
+        originalPath,
+        uploadKey,
+        coupleNames,
+        film,
+        recordedAt,
+        sharedAt,
+        thumbnailWidth,
+      },
       variant
     )
       .then((asset) => {
@@ -350,6 +547,7 @@ export function useStyledPhotoAsset(
     onMissing,
     recordedAt,
     sharedAt,
+    thumbnailWidth,
     uploadKey,
     variant,
   ]);

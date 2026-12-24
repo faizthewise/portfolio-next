@@ -2,7 +2,7 @@ import type { NextApiRequest, NextApiResponse } from "next";
 import sharp from "sharp";
 import { resolveWeddingPhotoTime } from "@/lib/wedding/memoriesPhotoTime";
 import {
-  isWeddingPhotoOriginal,
+  parseThumbnailQuery,
   WEDDING_PHOTO_THUMBNAIL_SIZE,
   WEDDING_STORAGE_BUCKET,
 } from "@/lib/wedding/memoriesPhotoPreview";
@@ -20,17 +20,12 @@ export default async function weddingPhotoThumbnail(
     return;
   }
 
-  const { path, generation } = request.query;
-  if (
-    Object.keys(request.query).length !== 2 ||
-    typeof path !== "string" ||
-    !isWeddingPhotoOriginal(path) ||
-    typeof generation !== "string" ||
-    !/^\d{1,24}$/.test(generation)
-  ) {
+  const query = parseThumbnailQuery(request.query);
+  if (!query) {
     response.status(400).end();
     return;
   }
+  const { path, width } = query;
 
   const storage =
     process.env.NEXT_PUBLIC_WEDDING_EMULATORS === "1"
@@ -47,7 +42,13 @@ export default async function weddingPhotoThumbnail(
     const metadata = await fetch(source, { signal, redirect: "error" });
     if (!canReadSource(metadata, response)) return;
     const details = await metadata.json();
-    if (String(details.generation) !== generation) {
+    const generation = String(details.generation);
+    if (
+      query.uploadKey === undefined
+        ? generation !== query.generation
+        : details.metadata?.uploadKey !== query.uploadKey ||
+          !/^\d{1,24}$/.test(generation)
+    ) {
       response.status(409).end();
       return;
     }
@@ -73,18 +74,41 @@ export default async function weddingPhotoThumbnail(
       return;
     }
     const { time } = await resolveWeddingPhotoTime(new Blob([original]));
-    const thumbnail = await sharp(Buffer.from(original), {
+    const image = sharp(Buffer.from(original), {
       limitInputPixels: 60_000_000,
-    })
-      .rotate()
-      .resize(WEDDING_PHOTO_THUMBNAIL_SIZE, WEDDING_PHOTO_THUMBNAIL_SIZE)
-      .jpeg({ quality: 82 })
-      .toBuffer();
+    });
+    let thumbnail: Buffer;
+    if (width === undefined) {
+      thumbnail = await image
+        .rotate()
+        .resize(WEDDING_PHOTO_THUMBNAIL_SIZE, WEDDING_PHOTO_THUMBNAIL_SIZE)
+        .jpeg({ quality: 82 })
+        .toBuffer();
+    } else {
+      // Small sources stay at their own size but are still cropped square.
+      const source = await image.metadata();
+      const side = Math.min(
+        width,
+        source.width ?? width,
+        source.height ?? width
+      );
+      thumbnail = await image
+        .rotate()
+        .resize(side, side)
+        .webp({ quality: 75 })
+        .toBuffer();
+    }
 
     if (time !== undefined) {
       response.setHeader("X-Wedding-Capture-Time", String(time));
     }
-    response.setHeader("Content-Type", "image/jpeg");
+    response.setHeader(
+      "Content-Type",
+      width === undefined ? "image/jpeg" : "image/webp"
+    );
+    if (width !== undefined) {
+      response.setHeader("X-Wedding-Photo-Generation", generation);
+    }
     response.setHeader("Cache-Control", "public, max-age=86400");
     response.setHeader("Vercel-CDN-Cache-Control", "public, s-maxage=86400");
     response.status(200).send(thumbnail);

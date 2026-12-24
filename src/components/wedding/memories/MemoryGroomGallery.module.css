@@ -1,0 +1,927 @@
+/* stylelint-disable selector-class-pattern, no-descending-specificity -- CSS Module class names; the flagged selectors never match the same element. */
+
+.page,
+.sheetBackdrop {
+  --heirloom-canvas: #faf9f6;
+  --heirloom-white: #fff;
+  --heirloom-mist: #eaf2f8;
+  --heirloom-powder: #bcd5e7;
+  --heirloom-slate: #405f78;
+  --heirloom-pressed: #304b62;
+  --heirloom-ink: #263746;
+  --heirloom-muted: #566875;
+  --heirloom-gold: #b69b68;
+  --heirloom-silver: #dce5eb;
+  --heirloom-control-border: #748a9b;
+  --heirloom-nav: 64px;
+  --heirloom-sans: "DM Sans", system-ui, sans-serif;
+  --heirloom-serif: var(--memory-editorial, Georgia, serif);
+  --heirloom-script: "Pinyon Script",
+    var(--memory-signature, "Snell Roundhand", cursive);
+}
+
+/* Hides photos scrolling through the inset above the sticky tabs. */
+.page::before {
+  position: fixed;
+  z-index: 10;
+  top: 0;
+  right: 0;
+  left: 0;
+  height: env(safe-area-inset-top);
+  background: var(--heirloom-canvas);
+  content: "";
+}
+
+/* Wishes and Voice notes keep their layout and take on the gallery colours. */
+.page {
+  --memory-ivory: var(--heirloom-canvas);
+  --memory-white: var(--heirloom-white);
+  --memory-sage: var(--heirloom-slate);
+  --memory-sage-hover: var(--heirloom-pressed);
+  --memory-sage-pressed: var(--heirloom-pressed);
+  --memory-botanical: var(--heirloom-slate);
+  --memory-soft-sage: var(--heirloom-mist);
+  --memory-linen: #f3f5f6;
+  --memory-ink: var(--heirloom-ink);
+  --memory-muted: var(--heirloom-muted);
+  --memory-gold: var(--heirloom-gold);
+  --memory-border: var(--heirloom-silver);
+  --memory-control-border: var(--heirloom-control-border);
+  --memory-sans: var(--heirloom-sans);
+  --memory-serif: var(--heirloom-serif);
+  --gallery-tab-height: 48px;
+  --gallery-width: 520px;
+
+  min-height: 100svh;
+  padding-top: env(safe-area-inset-top);
+
+  /* Room to scroll the footer clear of the floating controls. */
+  padding-bottom: calc(
+    var(--heirloom-nav) + env(safe-area-inset-bottom) + 72px
+  );
+  background: var(--heirloom-canvas)
+    url("/images/memories-heirloom-v2/paper.webp") center / 256px repeat;
+  color: var(--heirloom-ink);
+  font-family: var(--heirloom-sans);
+}
+
+.content {
+  --gutter: clamp(12px, 3.6vw, 16px);
+
+  width: min(100%, var(--gallery-width));
+  padding-inline: max(var(--gutter), env(safe-area-inset-left))
+    max(var(--gutter), env(safe-area-inset-right));
+  margin-inline: auto;
+  overflow-wrap: anywhere;
+}
+
+.masthead {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  min-height: 124px;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px 24px;
+  margin-inline: calc(-1 * var(--gutter));
+  text-align: center;
+}
+
+.corners {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.corners::before,
+.corners::after {
+  position: absolute;
+  top: 0;
+  width: min(15%, 72px);
+  aspect-ratio: 1;
+  background: url("/images/memories-heirloom-v2/corner-left.webp") center /
+    contain no-repeat;
+  content: "";
+}
+
+.corners::before {
+  left: 0;
+}
+
+.corners::after {
+  right: 0;
+  transform: scaleX(-1);
+}
+
+.coupleNames {
+  margin: 0;
+  color: var(--heirloom-ink);
+  font-family: var(--heirloom-script);
+  font-size: clamp(2rem, 9.4vw, 2.375rem);
+  font-weight: 400;
+  line-height: 1.2;
+}
+
+.ampersand {
+  display: inline-block;
+  margin-inline: -0.04em;
+  font-family: var(--heirloom-serif);
+  font-size: 0.7em;
+  font-style: italic;
+  font-weight: 500;
+  vertical-align: 0.08em;
+}
+
+.divider {
+  width: 156px;
+  max-width: 75%;
+  height: 20px;
+  background: url("/images/memories-heirloom-v2/divider.svg") center / contain
+    no-repeat;
+}
+
+.masthead h1 {
+  margin: 2px 0 0;
+  font-family: var(--heirloom-serif);
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.15;
+}
+
+.welcome {
+  max-width: 42ch;
+  margin: 6px 0 0;
+  color: var(--heirloom-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+}
+
+/* The shared tab component, restyled for this page only. */
+.page [role="tablist"] {
+  width: 100%;
+  border-block: 1px solid var(--heirloom-silver);
+  background: var(--heirloom-canvas);
+}
+
+/* With large text the icon moves above the label, so words stay whole. */
+.page [role="tab"] {
+  flex-wrap: wrap;
+  align-content: center;
+  overflow-wrap: normal;
+  background: transparent;
+  color: var(--heirloom-muted);
+  font-family: var(--heirloom-sans);
+  font-size: 0.875rem;
+}
+
+.page [role="tab"][aria-selected="true"] {
+  background: var(--heirloom-mist);
+  color: var(--heirloom-slate);
+}
+
+.page [role="tabpanel"] {
+  width: 100%;
+}
+
+.photos {
+  position: relative;
+}
+
+.toolbar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-block: 8px;
+}
+
+.toolbar > div {
+  min-width: 0;
+  flex: 1;
+}
+
+.toolbar h2 {
+  margin: 0;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  line-height: 1.35;
+}
+
+.toolbar p {
+  min-height: 1.4em;
+  margin: 0;
+  color: var(--heirloom-muted);
+  font-size: 0.8125rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.4;
+}
+
+.filterButton,
+.addButton,
+.retryAll,
+.primaryAction,
+.secondaryAction,
+.textAction,
+.activeFilters button,
+.arrivals button {
+  display: inline-flex;
+  min-width: 44px;
+  min-height: 44px;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  color: var(--heirloom-slate);
+  font-family: var(--heirloom-sans);
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.filterButton,
+.addButton {
+  border: 1px solid var(--heirloom-control-border);
+  border-radius: 13px;
+  background: var(--heirloom-white);
+}
+
+.filterButton {
+  padding: 4px 12px;
+}
+
+.filterButton[aria-expanded="true"],
+.addButton {
+  background: var(--heirloom-mist);
+}
+
+.content [aria-busy="true"] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.addButton[data-hidden] {
+  visibility: hidden;
+}
+
+/* Fixed, so showing either control never moves the grid. */
+.floating {
+  position: fixed;
+  z-index: 10;
+  right: max(
+    12px,
+    env(safe-area-inset-right),
+    calc((100% - var(--gallery-width)) / 2 + 12px)
+  );
+  bottom: calc(var(--heirloom-nav) + env(safe-area-inset-bottom) + 12px);
+  left: max(
+    12px,
+    env(safe-area-inset-left),
+    calc((100% - var(--gallery-width)) / 2 + 12px)
+  );
+  height: 48px;
+  pointer-events: none;
+}
+
+.floating button {
+  position: absolute;
+  bottom: 0;
+  height: 48px;
+  box-shadow: 0 2px 8px rgb(31 40 48 / 20%);
+  pointer-events: auto;
+}
+
+.floating[data-hidden] button,
+.floating button[data-hidden] {
+  visibility: hidden;
+}
+
+.retryAll {
+  left: 50%;
+  padding: 4px 18px;
+  border: 1px solid var(--heirloom-control-border);
+  border-radius: 24px;
+  background: var(--heirloom-white);
+  white-space: nowrap;
+  transform: translateX(-50%);
+}
+
+.floatingAdd {
+  right: 0;
+  display: grid;
+  width: 48px;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--heirloom-slate);
+  color: var(--heirloom-white);
+  cursor: pointer;
+}
+
+.activeFilters {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding-inline: 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: var(--heirloom-mist);
+}
+
+.activeFilters p {
+  min-width: 0;
+  margin: 0;
+  color: var(--heirloom-muted);
+  font-size: 0.8125rem;
+}
+
+.activeFilters button {
+  flex: none;
+}
+
+.arrivals {
+  position: sticky;
+  z-index: 9;
+  top: calc(var(--gallery-tab-height) + env(safe-area-inset-top) + 8px);
+  display: flex;
+  height: 0;
+  align-items: flex-start;
+  justify-content: center;
+}
+
+.arrivals button {
+  padding: 4px 18px;
+  border-radius: 22px;
+  background: var(--heirloom-slate);
+  color: var(--heirloom-white);
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+}
+
+.tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 7px;
+  aspect-ratio: 1;
+  contain-intrinsic-size: auto 118px;
+  content-visibility: auto;
+}
+
+.tile[data-loading] {
+  background: var(--heirloom-mist);
+}
+
+.open {
+  display: block;
+  width: 100%;
+  height: 100%;
+  cursor: zoom-in;
+}
+
+.open img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 150ms ease;
+}
+
+.open img[data-painted] {
+  opacity: 1;
+}
+
+.heart {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  color: #fff;
+  cursor: pointer;
+}
+
+.heart span {
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 1px solid rgb(255 255 255 / 75%);
+  border-radius: 50%;
+  background: rgb(31 40 48 / 70%);
+  transition: transform 120ms ease;
+}
+
+.heart:active span {
+  transform: scale(0.9);
+}
+
+.heart[aria-pressed="true"] span {
+  border-color: #fff;
+  background: var(--heirloom-slate);
+}
+
+.heart:disabled {
+  cursor: wait;
+}
+
+/* A dark and a light line, so the ring shows on any photo. The transparent
+   outline is for forced colours. */
+.open:focus-visible,
+.heart:focus-visible {
+  border-radius: 7px;
+  outline: 2px solid transparent;
+  outline-offset: -5px;
+  box-shadow: none;
+}
+
+/* Drawn above the image, which would cover a shadow on the button itself. */
+.open:focus-visible::after,
+.heart:focus-visible::after {
+  position: absolute;
+  inset: 0;
+  border-radius: 7px;
+  box-shadow: inset 0 0 0 3px var(--heirloom-ink), inset 0 0 0 5px #fff;
+  content: "";
+  pointer-events: none;
+}
+
+.tileError {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  background: var(--heirloom-mist);
+}
+
+.tileError button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 6px;
+  color: var(--heirloom-slate);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.3;
+  cursor: pointer;
+}
+
+.state,
+.banner {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 24px 16px;
+  border: 1px solid var(--heirloom-silver);
+  border-radius: 18px;
+  background: var(--heirloom-white);
+  text-align: center;
+}
+
+.banner {
+  gap: 2px;
+  padding: 12px;
+  margin-bottom: 8px;
+}
+
+.state h3,
+.banner h3 {
+  margin: 0;
+  font-family: var(--heirloom-serif);
+  font-size: 1.5rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.banner h3 {
+  font-size: 1.25rem;
+}
+
+.state p,
+.banner p {
+  max-width: 30ch;
+  margin: 4px auto 0;
+  color: var(--heirloom-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.primaryAction,
+.secondaryAction {
+  padding: 8px 18px;
+  border: 1px solid var(--heirloom-control-border);
+  border-radius: 15px;
+  background: var(--heirloom-mist);
+  font-size: 1rem;
+}
+
+.primaryAction {
+  border-color: var(--heirloom-slate);
+  background: var(--heirloom-slate);
+  color: var(--heirloom-white);
+}
+
+.feedback {
+  margin: 0 0 10px;
+  color: var(--heirloom-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+}
+
+.pagination,
+.end {
+  display: grid;
+  justify-items: center;
+  margin-top: 14px;
+  text-align: center;
+}
+
+.end p {
+  margin: 0;
+  color: var(--heirloom-muted);
+  font-size: 0.875rem;
+}
+
+.visibility {
+  padding: 14px 8px 0;
+  margin-top: 20px;
+  border-top: 1px solid var(--heirloom-silver);
+  color: var(--heirloom-muted);
+  font-size: 0.8125rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}
+
+.sheetBackdrop {
+  position: fixed;
+  z-index: 9000;
+  top: var(--sheet-viewport-top, 0);
+  left: var(--sheet-viewport-left, 0);
+  display: flex;
+  width: var(--sheet-viewport-width, 100%);
+  height: var(--sheet-viewport-height, 100%);
+  align-items: flex-end;
+  justify-content: center;
+  background: rgb(31 40 48 / 62%);
+}
+
+.sheet {
+  /* The font variables live on this element, not on the backdrop above it. */
+  --heirloom-serif: var(--memory-editorial, Georgia, serif);
+
+  width: min(100%, 520px);
+  max-height: 94%;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-radius: 24px 24px 0 0;
+  background: #fdfdfc;
+  color: var(--heirloom-ink);
+  font-family: var(--heirloom-sans);
+  outline: none;
+  scroll-padding-block: 64px 84px;
+}
+
+.sheetHeader {
+  position: sticky;
+  z-index: 2;
+  top: 0;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 16px 6px;
+  background: #fdfdfc;
+}
+
+.dragHandle {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--heirloom-silver);
+}
+
+.sheetHeader h2 {
+  margin: 0;
+  font-family: var(--heirloom-serif);
+  font-size: 1.625rem;
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+.sheetHeader button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  color: var(--heirloom-slate);
+  cursor: pointer;
+}
+
+.filterForm {
+  display: grid;
+  gap: 14px;
+  padding-inline: 16px;
+}
+
+.scopes,
+.guests {
+  min-width: 0;
+  padding: 0;
+  margin: 0;
+  border: 0;
+}
+
+.scopes {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.scopes legend,
+.guests legend {
+  width: 100%;
+  margin-bottom: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.chip {
+  position: relative;
+  display: flex;
+}
+
+.chip input,
+.guestOption input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  appearance: none;
+  border: 0;
+  cursor: pointer;
+
+  /* The label beside it is what shows; the forms plugin would paint over it. */
+  opacity: 0;
+}
+
+.chip span {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  padding: 6px 16px;
+  border: 1px solid var(--heirloom-control-border);
+  border-radius: 22px;
+  background: var(--heirloom-white);
+  color: var(--heirloom-slate);
+  font-size: 0.9375rem;
+  font-weight: 600;
+  pointer-events: none;
+}
+
+.chip input:checked + span {
+  border-color: var(--heirloom-slate);
+  background: var(--heirloom-slate);
+  color: var(--heirloom-white);
+}
+
+.chip input:focus-visible + span,
+.guestOption input:focus-visible + span {
+  outline: 2px solid var(--heirloom-pressed);
+  outline-offset: 2px;
+}
+
+.selectedGuest {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-left: 12px;
+  margin-bottom: 8px;
+  border-radius: 10px;
+  background: var(--heirloom-mist);
+}
+
+.selectedGuest p {
+  min-width: 0;
+  margin: 0;
+  font-size: 0.875rem;
+  overflow-wrap: anywhere;
+}
+
+.selectedGuest button {
+  min-height: 44px;
+  flex: none;
+  padding-inline: 12px;
+  color: var(--heirloom-slate);
+  font-size: 0.875rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.search {
+  display: flex;
+  min-height: 48px;
+  align-items: center;
+  gap: 8px;
+  padding-left: 12px;
+  border: 1px solid var(--heirloom-control-border);
+  border-radius: 12px;
+  background: var(--heirloom-white);
+  color: var(--heirloom-muted);
+}
+
+.search:focus-within {
+  outline: 2px solid var(--heirloom-pressed);
+  outline-offset: 1px;
+}
+
+.search input {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--heirloom-ink);
+  font-size: 1rem;
+  outline: none;
+  box-shadow: none;
+}
+
+/* The surrounding field shows focus, so drop the global input ring. */
+.search input:focus {
+  border: 0;
+  outline: none;
+  box-shadow: none;
+}
+
+.search input::-webkit-search-cancel-button {
+  appearance: none;
+}
+
+.search button {
+  display: grid;
+  width: 44px;
+  height: 44px;
+  flex: none;
+  place-items: center;
+  cursor: pointer;
+}
+
+.guestList {
+  max-height: max(132px, calc(var(--sheet-viewport-height, 100vh) - 420px));
+  padding: 4px;
+  margin-top: 6px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  border-bottom: 1px solid var(--heirloom-silver);
+}
+
+.guestOption {
+  position: relative;
+  display: flex;
+}
+
+.guestOption span {
+  width: 100%;
+  min-height: 44px;
+  padding: 11px 12px;
+  border-radius: 9px;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+
+.guestOption input:checked + span {
+  background: var(--heirloom-mist);
+  color: var(--heirloom-slate);
+  font-weight: 700;
+}
+
+.noResults,
+.note {
+  margin: 6px 0 0;
+  color: var(--heirloom-muted);
+  font-size: 0.875rem;
+}
+
+.noResults {
+  padding: 10px 8px;
+}
+
+.sheetActions {
+  position: sticky;
+  z-index: 1;
+  bottom: 0;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 10px;
+  padding: 10px 16px max(14px, env(safe-area-inset-bottom));
+  margin-inline: -16px;
+  border-top: 1px solid var(--heirloom-silver);
+  background: #fdfdfc;
+}
+
+.sheetActions button {
+  min-height: 48px;
+}
+
+.visuallyHidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* Not the tabs: a margin on a stuck tab would nudge the page when focused. */
+.content [role="tabpanel"] :is(button, a) {
+  scroll-margin: calc(
+      var(--gallery-tab-height) + env(safe-area-inset-top) + 10px
+    )
+    0 calc(var(--heirloom-nav) + env(safe-area-inset-bottom) + 68px);
+}
+
+.content
+  :is(
+    .filterButton,
+    .addButton,
+    .floatingAdd,
+    .retryAll,
+    .primaryAction,
+    .secondaryAction,
+    .textAction,
+    .activeFilters button,
+    .arrivals button,
+    .tileError button
+  ):focus-visible,
+.sheet button:focus-visible {
+  outline: 2px solid var(--heirloom-pressed);
+  outline-offset: 2px;
+}
+
+@media (hover: hover) {
+  .filterButton:hover,
+  .addButton:hover,
+  .secondaryAction:hover {
+    background-color: var(--heirloom-mist);
+  }
+
+  .textAction:hover,
+  .activeFilters button:hover {
+    text-decoration: underline;
+  }
+}
+
+@media (max-width: 359px) {
+  .page [role="tab"] svg {
+    display: none;
+  }
+
+  .filterButton {
+    padding-inline: 9px;
+  }
+}
+
+@media (min-width: 768px) {
+  .page {
+    --gallery-width: 720px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1100px) {
+  .page {
+    --gallery-width: 860px;
+  }
+
+  .grid {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .open img,
+  .heart span {
+    transition: none;
+  }
+}

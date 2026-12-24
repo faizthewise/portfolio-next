@@ -1,8 +1,10 @@
 import {
   collection,
   doc,
+  getCountFromServer,
   getDocFromServer,
   getDocs,
+  getDocsFromServer,
   limit,
   onSnapshot,
   orderBy,
@@ -266,7 +268,8 @@ export async function subscribePhotos(
   callback: (
     rows: MemoryPhoto[],
     cursor?: PhotoCursor,
-    hasMore?: boolean
+    hasMore?: boolean,
+    fromCache?: boolean
   ) => void,
   error: (e: Error) => void,
   guestUid?: string,
@@ -290,7 +293,8 @@ export async function subscribePhotos(
       callback(
         shared.map((d) => ({ id: d.id, ...d.data() } as MemoryPhoto)),
         shared.at(-1),
-        snap.size === pageSize
+        snap.size === pageSize,
+        snap.metadata.fromCache
       );
     },
     error
@@ -303,15 +307,20 @@ export async function readMorePhotos(
 ) {
   const db = getWeddingFirestore();
   const extra = guestUid ? [where("uid", "==", guestUid)] : [];
-  const snap = await getDocs(
-    query(
-      collection(db, `${root(event)}/photos`),
-      where("status", "==", "complete"),
-      orderBy("createdAt", "desc"),
-      ...extra,
-      startAfter(cursor),
-      limit(MEMORY_PAGE_SIZE)
-    )
+  // A cached read while offline returns nothing, which would look like the end
+  // of the album. Ask the server so that the failure can be retried.
+  const snap = await withTimeout(
+    getDocsFromServer(
+      query(
+        collection(db, `${root(event)}/photos`),
+        where("status", "==", "complete"),
+        orderBy("createdAt", "desc"),
+        ...extra,
+        startAfter(cursor),
+        limit(MEMORY_PAGE_SIZE)
+      )
+    ),
+    15_000
   );
   const shared = snap.docs.filter((photo) => !photo.metadata.hasPendingWrites);
   return {
@@ -319,6 +328,27 @@ export async function readMorePhotos(
     cursor: shared.at(-1) ?? cursor,
     hasMore: snap.size === MEMORY_PAGE_SIZE,
   };
+}
+export async function countPhotos(event: WeddingEventId, guestUid?: string) {
+  const db = getWeddingFirestore();
+  const extra = guestUid ? [where("uid", "==", guestUid)] : [];
+  const snap = await getCountFromServer(
+    query(
+      collection(db, `${root(event)}/photos`),
+      where("status", "==", "complete"),
+      ...extra
+    )
+  );
+  return snap.data().count;
+}
+function withTimeout<T>(work: Promise<T>, milliseconds: number) {
+  return new Promise<T>((resolve, reject) => {
+    const timer = setTimeout(
+      () => reject(new Error("The request took too long.")),
+      milliseconds
+    );
+    void work.then(resolve, reject).finally(() => clearTimeout(timer));
+  });
 }
 export async function subscribePublicSettings(
   event: WeddingEventId,
