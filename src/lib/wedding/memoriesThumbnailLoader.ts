@@ -83,6 +83,9 @@ export function createThumbnailLoader({
       let next: [string, Entry] | undefined;
       entries.forEach((entry, key) => {
         if (!entry.queued || entry.distance === ThumbnailDistance.Far) return;
+        // Originals are large, so only photos on screen may use them.
+        if (entry.useOriginal && entry.distance !== ThumbnailDistance.Visible)
+          return;
         if (
           !next ||
           entry.distance < next[1].distance ||
@@ -114,6 +117,10 @@ export function createThumbnailLoader({
           entry.queued = true;
           schedule();
         }, retryDelay);
+      } else if (!entry.useOriginal && !isTimeout(error)) {
+        // The thumbnail service is failing. A slower photo beats no photo.
+        entry.useOriginal = true;
+        entry.queued = true;
       } else publish(entry, { status: "error", offerOriginal: entry.manual });
     } finally {
       entry.running = false;
@@ -199,7 +206,7 @@ export function createThumbnailLoader({
       });
       return failed >= outageSize;
     },
-    // One more try for every failed tile still around, never with the original.
+    // One more try for every failed tile still around, thumbnails first.
     retryFailed() {
       entries.forEach((entry) => {
         if (entry.state.status !== "error") return;

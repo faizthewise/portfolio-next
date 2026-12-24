@@ -125,7 +125,7 @@ test("visible tiles load first and distant tiles are never fetched", async () =>
   assert.equal(queue.getState("far").status, "loading");
 });
 
-test("a failed tile retries once, then waits for the guest", async () => {
+test("a failed tile retries once, tries the original, then waits", async () => {
   const calls = [];
   const queue = loader(async (request, { useOriginal }) => {
     calls.push(useOriginal);
@@ -136,14 +136,40 @@ test("a failed tile retries once, then waits for the guest", async () => {
   queue.setDistance("a", 0);
   await tick();
   await tick();
-  assert.deepEqual(calls, [false, false]);
+  await tick();
+  assert.deepEqual(calls, [false, false, true]);
   assert.equal(queue.getState("a").offerOriginal, false);
   queue.retry("a");
+  await tick();
   await tick();
   assert.equal(queue.getState("a").offerOriginal, true);
   queue.retry("a", true);
   await tick();
-  assert.deepEqual(calls, [false, false, false, true]);
+  assert.deepEqual(calls, [false, false, true, false, true, true]);
+});
+
+test("a thumbnail outage shows originals only for photos on screen", async () => {
+  const originals = [];
+  const queue = loader(async (request, { useOriginal }) => {
+    if (!useOriginal) throw new Error("500");
+    originals.push(request);
+    return {};
+  });
+  ["visible", "near"].forEach((key, order) => {
+    queue.register(key, key, order);
+    queue.subscribe(key, noop);
+    queue.setDistance(key, order);
+  });
+  await tick();
+  await tick();
+  await tick();
+  assert.deepEqual(originals, ["visible"]);
+  assert.equal(queue.getState("visible").status, "ready");
+  assert.equal(queue.getState("near").status, "loading");
+  queue.setDistance("near", 0);
+  await tick();
+  assert.deepEqual(originals, ["visible", "near"]);
+  assert.equal(queue.getState("near").status, "ready");
 });
 
 test("a removed photo settles as missing without a retry", async () => {
@@ -267,7 +293,7 @@ test("a removed original is never shown from a cached preview", async () => {
   );
 });
 
-test("three failed tiles offer one retry that never uses originals", async () => {
+test("three failed tiles offer one retry that starts with thumbnails", async () => {
   let failing = true;
   const originals = [];
   const loader = createThumbnailLoader({
@@ -308,6 +334,7 @@ test("three failed tiles offer one retry that never uses originals", async () =>
   assert.equal(loader.hasOutage(), true);
 
   failing = false;
+  originals.length = 0;
   loader.retryFailed();
   assert.equal(loader.hasOutage(), false);
   await tick();
