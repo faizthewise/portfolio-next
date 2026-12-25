@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Download, Heart, X } from "lucide-react";
-import { useEffect, useId, useRef, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import type { WeddingInvitationDetails } from "@/lib/wedding/invitations";
 
@@ -39,6 +39,17 @@ type MemoryPhotoViewerProps = {
 
 const SWIPE_DISTANCE = 48;
 const SWIPE_AXIS_RATIO = 1.5;
+
+// The viewer moves focus as it opens, so it needs to know what opened it.
+let keyboardUsedLast = false;
+if (typeof window !== "undefined") {
+  window.addEventListener("keydown", () => (keyboardUsedLast = true), true);
+  window.addEventListener(
+    "pointerdown",
+    () => (keyboardUsedLast = false),
+    true
+  );
+}
 
 function browserIsZoomed() {
   return (window.visualViewport?.scale ?? 1) > 1.01;
@@ -80,6 +91,7 @@ export function MemoryPhotoViewer({
     x: number;
     y: number;
   }>();
+  const [keyboardFocus, setKeyboardFocus] = useState(() => keyboardUsedLast);
   const dialogTitleId = useId();
   const loadedCount = hasMore ? " loaded" : "";
   const ready = photoStatus === "ready" && Boolean(imageUrl);
@@ -135,6 +147,9 @@ export function MemoryPhotoViewer({
       aria-labelledby={dialogTitleId}
       data-overlay-layer="photo-lightbox"
       data-memory-theme={theme}
+      data-focus-ring={keyboardFocus ? "keyboard" : "pointer"}
+      onKeyDownCapture={() => setKeyboardFocus(true)}
+      onPointerDownCapture={() => setKeyboardFocus(false)}
       onTouchStartCapture={(event) => {
         if (event.touches.length > 1) touchStart.current = undefined;
       }}

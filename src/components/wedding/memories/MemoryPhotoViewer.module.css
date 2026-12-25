@@ -27,13 +27,20 @@
   overscroll-behavior: contain;
 }
 
+/* Serene Heirloom: the same slate family as the camera. */
 .viewer[data-memory-theme="songket"] {
-  --viewer-ivory: #fff9ed;
-  --viewer-muted: #e4cdbf;
-  --viewer-background: #241019;
-  --viewer-accent: #e8d4a1;
-  --viewer-accent-ink: #411924;
-  --viewer-thumbnail: #411924;
+  --viewer-ivory: #faf9f6;
+  --viewer-muted: #c3d0da;
+  --viewer-stage: #1b2731;
+  --viewer-background: #1b2731;
+  --viewer-accent: #bcd5e7;
+  --viewer-accent-ink: #1b2731;
+  --viewer-surface: #2c3e4d;
+  --viewer-thumbnail: #2c3e4d;
+  --viewer-control-border: #748a9b;
+  --viewer-error: #f0d9a8;
+
+  font-family: "DM Sans", system-ui, sans-serif;
 }
 
 .viewer[open] {
@@ -252,5 +259,111 @@
 @media (max-height: 440px) {
   .filmstrip {
     display: none;
+  }
+}
+
+/* stylelint-disable no-descending-specificity -- Groom overrides follow the shared rules. */
+
+.viewer[data-memory-theme="songket"] .icon-button {
+  border: 1px solid transparent;
+  border-radius: 50%;
+}
+
+.viewer[data-memory-theme="songket"] .header .icon-button {
+  background: var(--viewer-surface);
+}
+
+.viewer[data-memory-theme="songket"] .navigation .icon-button {
+  border-color: var(--viewer-surface);
+  color: var(--viewer-ivory);
+}
+
+.viewer[data-memory-theme="songket"] .icon-button[aria-disabled="true"] {
+  opacity: 0.35;
+}
+
+/* Filled circle and filled heart, so the choice does not rest on colour. */
+.viewer[data-memory-theme="songket"] .header .icon-button[aria-pressed="true"] {
+  background: var(--viewer-accent);
+  color: var(--viewer-accent-ink);
+}
+
+/* Line heights are fixed so the new font takes no room from the photo. */
+.viewer[data-memory-theme="songket"] .attribution span {
+  font-size: 0.8125rem;
+  line-height: 1.25;
+}
+
+.viewer[data-memory-theme="songket"] .counter {
+  line-height: 1.2;
+}
+
+.viewer[data-memory-theme="songket"] .stage [role="alert"],
+.viewer[data-memory-theme="songket"] .footer [role="alert"] {
+  color: var(--viewer-error);
+}
+
+.viewer[data-memory-theme="songket"] .load-error button {
+  padding-inline: 20px;
+  border: 1px solid var(--viewer-control-border);
+  border-radius: 14px;
+  margin-block-start: 12px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.viewer[data-memory-theme="songket"] .filmstrip {
+  gap: 6px;
+}
+
+.viewer[data-memory-theme="songket"] .filmstrip button {
+  border-width: 2px;
+  border-radius: 8px;
+  opacity: 0.55;
+}
+
+.viewer[data-memory-theme="songket"] .filmstrip button[aria-current="true"] {
+  opacity: 1;
+}
+
+.viewer[data-memory-theme="songket"] .filmstrip img {
+  border-radius: 6px;
+}
+
+.viewer[data-memory-theme="songket"] .download {
+  min-block-size: 48px;
+  border: 1px solid var(--viewer-ivory);
+  border-radius: 14px;
+  background: var(--viewer-ivory);
+  line-height: 1.2;
+}
+
+.viewer[data-memory-theme="songket"] .download[aria-disabled="true"] {
+  border-color: var(--viewer-control-border);
+  background: var(--viewer-surface);
+  color: var(--viewer-muted);
+  opacity: 1;
+}
+
+.viewer[data-memory-theme="songket"]
+  :is(.icon-button, .download, .filmstrip button) {
+  transition: background-color 150ms, border-color 150ms, color 150ms,
+    opacity 150ms;
+}
+
+/* Focus moves into the viewer on opening; only keyboard users see it. */
+.viewer[data-memory-theme="songket"] button:focus {
+  outline: none;
+}
+
+.viewer[data-memory-theme="songket"][data-focus-ring="keyboard"] button:focus {
+  outline: 2px solid var(--viewer-accent);
+  outline-offset: 2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .viewer[data-memory-theme="songket"]
+    :is(.icon-button, .download, .filmstrip button) {
+    transition: none;
   }
 }
