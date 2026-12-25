@@ -171,3 +171,104 @@
     display: none;
   }
 }
+
+/* Serene Heirloom, matching the upload sheet. */
+.backdrop.heirloom {
+  background: rgb(31 40 48 / 62%);
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .handle {
+  top: 8px;
+  width: 36px;
+  border-radius: 2px;
+}
+
+/* Keeps a wrapping eyebrow clear of the close button at large text sizes. */
+.backdrop .sheet[data-memory-theme="songket"] .eyebrow {
+  padding-inline: 28px;
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .header h2 {
+  color: var(--memory-ink);
+  font-size: min(1.875rem, 11vw);
+  line-height: 1.15;
+  overflow-wrap: break-word;
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .actions {
+  gap: 10px;
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .actions > button {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 1rem;
+}
+
+/* Slightly tighter than the base sheet, so the panels below add no height. */
+@media (min-height: 621px) {
+  .backdrop .sheet[data-memory-theme="songket"] .header {
+    padding-top: 26px;
+  }
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .description {
+  margin-top: 6px;
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .content {
+  padding-bottom: calc(18px + env(safe-area-inset-bottom));
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .content [role="status"] {
+  text-align: center;
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .error,
+.backdrop .sheet[data-memory-theme="songket"] .content > p[role="status"] {
+  padding: 6px 10px;
+  border: 1px solid #dcc58f;
+  border-radius: 12px;
+  margin: 0 0 8px;
+  background: #fdf8ec;
+  color: #7a4d0b;
+  font-size: 0.8125rem;
+  line-height: 1.45;
+}
+
+.backdrop .sheet[data-memory-theme="songket"] .content > p[role="status"] {
+  border-color: var(--memory-soft-sage);
+  background: var(--memory-soft-sage);
+  color: var(--memory-ink);
+}
+
+.backdrop .sheet[data-memory-theme="songket"] [data-voice-queued] {
+  display: grid;
+  gap: 10px;
+  padding: 12px;
+  border: 0;
+  border-radius: 12px;
+  margin-top: 14px;
+  background: var(--memory-soft-sage);
+  font-size: 0.875rem;
+}
+
+.backdrop .sheet[data-memory-theme="songket"] [data-voice-queued] p {
+  margin: 0;
+  text-align: center;
+}
+
+.backdrop .sheet[data-memory-theme="songket"] [data-voice-queued] button {
+  border: 1px solid var(--memory-control-border);
+  background: var(--heirloom-white);
+  text-decoration: none;
+}
+
+.backdrop
+  .sheet[data-memory-theme="songket"]
+  [data-voice-queued]
+  button:disabled {
+  border-color: var(--memory-border);
+  background: #edf0f1;
+  color: var(--memory-muted);
+}

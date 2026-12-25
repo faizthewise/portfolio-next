@@ -349,3 +349,117 @@
     appearance: auto;
   }
 }
+
+/* stylelint-disable no-descending-specificity -- Groom overrides follow the shared rules. */
+
+[data-memory-theme="songket"] .waveform {
+  color: var(--memory-sage);
+}
+
+[data-memory-theme="songket"] .visibilityOption {
+  background: var(--heirloom-white);
+}
+
+[data-memory-theme="songket"] .visibilityOption:has(input:checked) {
+  border-color: var(--memory-sage);
+  background: var(--memory-soft-sage);
+}
+
+[data-memory-theme="songket"] .visibility:disabled .visibilityOption {
+  border-style: dashed;
+}
+
+[data-memory-theme="songket"] .reviewActions {
+  gap: 8px;
+}
+
+[data-memory-theme="songket"] .playbackError {
+  padding: 6px 12px;
+  border: 1px solid #dcc58f;
+  border-radius: 12px;
+  background: #fdf8ec;
+  color: #7a4d0b;
+}
+
+/* A silver track with a slate handle. */
+[data-memory-theme="songket"] .seek {
+  appearance: none;
+  background: transparent;
+}
+
+[data-memory-theme="songket"] .seek::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--memory-border);
+}
+
+[data-memory-theme="songket"] .seek::-moz-range-track {
+  height: 6px;
+  border-radius: 3px;
+  background: var(--memory-border);
+}
+
+[data-memory-theme="songket"] .seek::-webkit-slider-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  margin-top: -6px;
+  appearance: none;
+  background: var(--memory-sage);
+}
+
+[data-memory-theme="songket"] .seek::-moz-range-thumb {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: var(--memory-sage);
+}
+
+[data-memory-theme="songket"] .progress {
+  border: 0;
+  appearance: none;
+  background: transparent;
+}
+
+[data-memory-theme="songket"] .progress::-webkit-progress-bar {
+  border-radius: 3px;
+  background: var(--memory-border);
+}
+
+[data-memory-theme="songket"] .progress::-webkit-progress-value {
+  border-radius: 3px;
+  background: var(--memory-sage);
+}
+
+[data-memory-theme="songket"] .progress::-moz-progress-bar {
+  background: var(--memory-sage);
+}
+
+/* Room under the seek track once large text makes the times taller. */
+[data-memory-theme="songket"] .playbackProgress {
+  padding-bottom: max(0px, calc(1.5rem - 24px));
+}
+
+/* No forms-plugin ring on a tapped radio. The card shows keyboard focus. */
+[data-memory-theme="songket"] .visibility .visibilityOption input:focus {
+  outline: 2px solid transparent;
+  box-shadow: none;
+}
+
+[data-memory-theme="songket"]
+  .visibility
+  .visibilityOption
+  input:not(:checked):focus {
+  border-color: var(--memory-control-border);
+}
+
+[data-memory-theme="songket"] .visibility .visibilityOption input:checked:hover,
+[data-memory-theme="songket"]
+  .visibility
+  .visibilityOption
+  input:checked:focus {
+  border-color: var(--memory-sage);
+  background-color: var(--heirloom-white);
+}

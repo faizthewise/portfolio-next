@@ -1,3 +1,5 @@
+/* stylelint-disable selector-class-pattern -- CSS Module class names. */
+
 .body {
   padding: 4px 16px max(18px, env(safe-area-inset-bottom));
   overflow-wrap: anywhere;
@@ -52,4 +54,68 @@
   line-height: 1.45;
   text-align: center;
   text-wrap: pretty;
+}
+
+/* The name sheet, which shares this sheet's body and error panel. */
+.nameForm {
+  display: grid;
+  gap: 8px;
+}
+
+.nameForm p {
+  margin: 0;
+}
+
+.description,
+.hint {
+  color: var(--heirloom-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.hint {
+  font-size: 0.875rem;
+}
+
+.field {
+  display: grid;
+  gap: 8px;
+  margin-top: 8px;
+  font-size: 0.875rem;
+  font-weight: 600;
+}
+
+.field input {
+  width: 100%;
+  min-height: 48px;
+  padding: 8px 12px;
+  border: 1px solid var(--heirloom-control-border);
+  border-radius: 12px;
+  background: var(--heirloom-white);
+  color: var(--heirloom-ink);
+  font-size: max(16px, 1rem);
+  font-weight: 400;
+}
+
+.field input:focus {
+  border-color: var(--heirloom-slate);
+  box-shadow: none;
+  outline: 2px solid var(--heirloom-pressed);
+  outline-offset: 1px;
+}
+
+.nameForm .submit {
+  min-height: 48px;
+  margin-top: 6px;
+  border-radius: 14px;
+  font-size: 1rem;
+}
+
+.submit:focus-visible {
+  outline: 2px solid var(--heirloom-pressed);
+  outline-offset: 2px;
+}
+
+.nameForm .error {
+  margin: 0 0 4px;
 }

@@ -1,8 +1,7 @@
 /* stylelint-disable selector-class-pattern -- Keep CSS Module names consistent with the guest components. */
 
 .homePage[data-memory-theme="songket"],
-.galleryPage[data-memory-theme="songket"],
-.identityPanel[data-memory-theme="songket"] {
+.galleryPage[data-memory-theme="songket"] {
   --memory-songket-ivory: #fff9ed;
   --memory-songket-primary: #572330;
   --memory-songket-hover: #411924;
@@ -449,8 +448,50 @@ a.albumUtility {
   font-family: var(--memory-sans);
 }
 
+/* stylelint-disable no-descending-specificity -- Theme overrides of the shared buttons. */
+
+/* The groom's wish and voice sheets. They are portalled, so the colours of
+   the Serene Heirloom pages are repeated here. */
 .identityPanel[data-memory-theme="songket"] {
-  background-image: url("/images/songket-paper-grain.svg");
+  --heirloom-white: #fff;
+  --heirloom-mist: #eaf2f8;
+  --heirloom-powder: #bcd5e7;
+  --heirloom-slate: #405f78;
+  --heirloom-pressed: #304b62;
+  --heirloom-muted: #566875;
+  --heirloom-silver: #dce5eb;
+  --heirloom-control-border: #748a9b;
+  --heirloom-sans: "DM Sans", system-ui, sans-serif;
+  --memory-songket-ivory: #fdfdfc;
+  --memory-songket-primary: var(--heirloom-slate);
+  --memory-songket-hover: var(--heirloom-pressed);
+  --memory-songket-pressed: var(--heirloom-pressed);
+  --memory-songket-accent: var(--heirloom-muted);
+  --memory-songket-blush: var(--heirloom-mist);
+  --memory-songket-paper: #f3f4f2;
+  --memory-songket-ink: #263746;
+  --memory-songket-muted: var(--heirloom-muted);
+  --memory-songket-gold: #b69b68;
+  --memory-songket-border: var(--heirloom-silver);
+  --memory-songket-control-border: var(--heirloom-control-border);
+  --memory-sans: var(--heirloom-sans);
+}
+
+.identityPanel[data-memory-theme="songket"] .secondaryAction {
+  border-radius: 14px;
+}
+
+.identityPanel[data-memory-theme="songket"] .secondaryAction:enabled {
+  background: var(--memory-soft-sage);
+}
+
+.identityPanel[data-memory-theme="songket"] .secondaryAction:enabled:active {
+  background: var(--heirloom-powder);
+}
+
+.identityPanel[data-memory-theme="songket"] .secondaryAction:disabled {
+  border-color: var(--heirloom-silver);
+  background: #edf0f1;
 }
 
 .identityPanel header {

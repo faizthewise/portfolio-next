@@ -4,6 +4,23 @@ import sheetStyles from "./MemoryGroomGallery.module.css";
 import homeStyles from "./MemoryGroomHome.module.css";
 import styles from "./MemoryGroomUploadSheet.module.css";
 
+// The groom's bottom sheet, shared with the name sheet.
+export function groomSheetSlot(title: string, onClose: () => void) {
+  return {
+    backdrop: sheetStyles.sheetBackdrop,
+    panel: sheetStyles.sheet,
+    header: (titleId: string) => (
+      <header className={sheetStyles.sheetHeader}>
+        <span className={sheetStyles.dragHandle} aria-hidden="true" />
+        <h2 id={titleId}>{title}</h2>
+        <button type="button" onClick={onClose} aria-label={`Close ${title}`}>
+          <X size={20} aria-hidden="true" />
+        </button>
+      </header>
+    ),
+  };
+}
+
 export function MemoryGroomUploadSheet({
   backgroundRef,
   returnFocusRef,
@@ -42,23 +59,7 @@ export function MemoryGroomUploadSheet({
       backgroundRef={backgroundRef}
       returnFocusRef={returnFocusRef}
       className={fontClassName}
-      contribution={{
-        backdrop: sheetStyles.sheetBackdrop,
-        panel: sheetStyles.sheet,
-        header: (titleId) => (
-          <header className={sheetStyles.sheetHeader}>
-            <span className={sheetStyles.dragHandle} aria-hidden="true" />
-            <h2 id={titleId}>Upload photos</h2>
-            <button
-              type="button"
-              onClick={onClose}
-              aria-label="Close Upload photos"
-            >
-              <X size={20} aria-hidden="true" />
-            </button>
-          </header>
-        ),
-      }}
+      contribution={groomSheetSlot("Upload photos", onClose)}
       onClose={onClose}
     >
       <div className={styles.body}>

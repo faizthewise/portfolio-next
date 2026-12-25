@@ -1,9 +1,19 @@
 import { X } from "lucide-react";
-import { useEffect, useId, useRef } from "react";
+import { createContext, useContext, useEffect, useId, useRef } from "react";
 import weddingFonts from "@/styles/WeddingFonts.module.css";
 import { MemoryGuestPanel } from "./MemoryGuestPanel";
 import styles from "./MemoryContributionSheet.module.css";
 import homeStyles from "./MemoryGuestHome.module.css";
+import groomHomeStyles from "./MemoryGroomHome.module.css";
+
+const SheetTheme = createContext<"garden" | "songket">("garden");
+
+// The groom's actions are the slate songket buttons from Home.
+function primaryClass(theme: "garden" | "songket") {
+  return theme === "songket"
+    ? groomHomeStyles.primaryAction
+    : homeStyles.primaryAction;
+}
 
 type Confirmation = {
   title: string;
@@ -80,7 +90,10 @@ export function MemoryContributionSheet({
       className={`${homeStyles.identityPanel} ${weddingFonts.memory}`}
       onClose={confirmation?.onKeep ?? onClose}
       contribution={{
-        backdrop: styles.backdrop,
+        backdrop:
+          theme === "songket"
+            ? `${styles.backdrop} ${styles.heirloom}`
+            : styles.backdrop,
         panel: styles.sheet,
         describedBy: visibleDescription ? descriptionId : undefined,
         header: (titleId) => (
@@ -124,14 +137,14 @@ export function MemoryContributionSheet({
             {error}
           </p>
         )}
-        {children}
+        <SheetTheme.Provider value={theme}>{children}</SheetTheme.Provider>
       </div>
       {confirmation && (
         <div className={styles.content}>
           <ContributionActions>
             <button
               type="button"
-              className={homeStyles.primaryAction}
+              className={primaryClass(theme)}
               onClick={confirmation.onKeep}
               ref={keepButton}
             >
@@ -160,11 +173,12 @@ export function ContributionPrimary({
   type = "button",
   ...props
 }: React.ButtonHTMLAttributes<HTMLButtonElement>) {
+  const theme = useContext(SheetTheme);
   return (
     <button
       {...props}
       type={type}
-      className={`${homeStyles.primaryAction} ${className ?? ""}`}
+      className={`${primaryClass(theme)} ${className ?? ""}`}
     />
   );
 }

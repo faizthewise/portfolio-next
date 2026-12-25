@@ -106,7 +106,11 @@ import { MemoryGroomHome } from "./MemoryGroomHome";
 import { MemoryGuestNav } from "./MemoryGuestNav";
 import { MemoryHomeUploadStatus } from "./MemoryHomeUploadStatus";
 import { MemoryGuestPanel } from "./MemoryGuestPanel";
-import { MemoryGroomUploadSheet } from "./MemoryGroomUploadSheet";
+import {
+  groomSheetSlot,
+  MemoryGroomUploadSheet,
+} from "./MemoryGroomUploadSheet";
+import groomSheetStyles from "./MemoryGroomUploadSheet.module.css";
 import {
   ContributionActions,
   ContributionPrimary,
@@ -1576,6 +1580,22 @@ export function MemoryExperience({
   const groomUpload = guestPanel === "upload" && event.theme === "songket";
   const showGuestPanel =
     guestPanel === "identity" || (guestPanel === "upload" && !groomUpload);
+  const groomNaming = guestPanel === "identity" && event.theme === "songket";
+  const nameStyles = groomNaming
+    ? {
+        form: `${groomSheetStyles.body} ${groomSheetStyles.nameForm}`,
+        description: groomSheetStyles.description,
+        field: groomSheetStyles.field,
+        hint: groomSheetStyles.hint,
+        submit: `${groomHomeStyles.primaryAction} ${groomSheetStyles.submit}`,
+      }
+    : {
+        form: homeStyles.identityForm,
+        description: homeStyles.identityDescription,
+        field: homeStyles.identityField,
+        hint: homeStyles.identityHint,
+        submit: homeStyles.primaryAction,
+      };
   const pageTitle = `${
     isAlbum
       ? "My album"
@@ -1964,8 +1984,15 @@ export function MemoryExperience({
           backgroundRef={mainRef}
           returnFocusRef={surfaceTriggerRef}
           className={
-            guestPanel === "identity"
+            groomNaming
+              ? weddingFonts.memory
+              : guestPanel === "identity"
               ? `${homeStyles.identityPanel} ${weddingFonts.memory}`
+              : undefined
+          }
+          contribution={
+            groomNaming
+              ? groomSheetSlot("Add your name", closeGuestPanel)
               : undefined
           }
           message={guestPanel === "upload" ? photoSuccess : undefined}
@@ -1974,19 +2001,25 @@ export function MemoryExperience({
         >
           {guestPanel === "identity" && identityIntent && (
             <form
-              className={homeStyles.identityForm}
+              className={nameStyles.form}
               onSubmit={(event) => {
                 event.preventDefault();
                 saveIdentity(nameDraft);
               }}
             >
+              {/* The sheet slot leaves showing errors to its content. */}
+              {groomNaming && error && (
+                <p className={groomSheetStyles.error} role="alert">
+                  {isGallery ? guestFacingGalleryError(error) : error}
+                </p>
+              )}
               <p
                 id="memory-identity-description"
-                className={homeStyles.identityDescription}
+                className={nameStyles.description}
               >
                 {identityCopy[identityIntent]}
               </p>
-              <label className={homeStyles.identityField}>
+              <label className={nameStyles.field}>
                 Your name
                 <input
                   type="text"
@@ -1998,10 +2031,10 @@ export function MemoryExperience({
                   onChange={(event) => setNameDraft(event.target.value)}
                 />
               </label>
-              <p id="memory-identity-hint" className={homeStyles.identityHint}>
+              <p id="memory-identity-hint" className={nameStyles.hint}>
                 Your browser remembers your name for this album.
               </p>
-              <button className={homeStyles.primaryAction} type="submit">
+              <button className={nameStyles.submit} type="submit">
                 {identityIntent === "wish"
                   ? "Save name and share wish"
                   : "Continue"}
@@ -2136,7 +2169,7 @@ export function MemoryExperience({
               {existingVoiceJobs.map((job) => {
                 const sending = activeUploadIds.includes(job.id);
                 return (
-                  <div className={styles.queue} key={job.id}>
+                  <div className={styles.queue} data-voice-queued key={job.id}>
                     <p>
                       {job.isPrivate ? "Private message" : "Shared message"}{" "}
                       waiting to send
