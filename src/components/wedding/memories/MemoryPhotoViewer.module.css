@@ -332,6 +332,7 @@
 
 .viewer[data-memory-theme="songket"] .download {
   min-block-size: 48px;
+  padding-inline: 4px;
   border: 1px solid var(--viewer-ivory);
   border-radius: 14px;
   background: var(--viewer-ivory);
@@ -353,6 +354,11 @@
 
 /* Focus moves into the viewer on opening; only keyboard users see it. */
 .viewer[data-memory-theme="songket"] button:focus {
+  outline: none;
+}
+
+/* WebKit focuses the dialog itself on a tap, which would box the whole screen. */
+.viewer[data-memory-theme="songket"][data-focus-ring="pointer"]:focus {
   outline: none;
 }
 
