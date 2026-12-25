@@ -1,5 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import clsx from "clsx";
+import weddingFonts from "@/styles/WeddingFonts.module.css";
 import type { WeddingInvitationDetails } from "@/lib/wedding/invitations";
 import { MEMORY_HASHTAG, type MemorySettings } from "@/lib/wedding/memories";
 import { resolveWeddingPhotoTime } from "@/lib/wedding/memoriesPhotoTime";
@@ -732,7 +734,13 @@ function CameraSurface({
     : cameraProblem ?? (ready ? "ready" : "unavailable");
 
   return (
-    <div className={styles.screen} data-memory-theme={theme}>
+    <div
+      className={clsx(
+        styles.screen,
+        theme === "songket" && weddingFonts.memory
+      )}
+      data-memory-theme={theme}
+    >
       <section
         ref={dialog}
         className={styles.dialog}

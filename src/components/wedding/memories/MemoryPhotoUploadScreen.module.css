@@ -54,3 +54,68 @@
   z-index: -1;
   pointer-events: auto;
 }
+
+/* The groom's dialog. It is portalled, so it cannot inherit the page tokens. */
+.heirloom {
+  padding: min(1.75rem, 7vw);
+  border-color: #dce5eb;
+  border-radius: 22px;
+  background: #fdfdfc;
+  color: #263746;
+  font-family: "DM Sans", system-ui, sans-serif;
+  overflow-wrap: anywhere;
+}
+
+.heirloom::backdrop {
+  background: rgb(31 40 48 / 62%);
+}
+
+.heirloom.fallback {
+  box-shadow: 0 0 0 100vmax rgb(31 40 48 / 62%);
+}
+
+.heirloom h2 {
+  font-family: var(--memory-editorial, Georgia, serif);
+  font-size: min(1.625rem, 11vw);
+  font-weight: 600;
+  line-height: 1.2;
+  overflow-wrap: normal;
+}
+
+.heirloom > p {
+  margin: 0;
+  font-weight: 500;
+}
+
+.heirloom [role="status"] {
+  color: #566875;
+  font-variant-numeric: tabular-nums;
+}
+
+.heirloom .transfer progress {
+  display: block;
+  height: 8px;
+  margin-bottom: 6px;
+  accent-color: #405f78;
+}
+
+/* An indeterminate bar stays native so that it keeps moving. */
+.heirloom .transfer progress:not(:indeterminate) {
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: #dce5eb;
+}
+
+.heirloom .transfer progress:not(:indeterminate)::-webkit-progress-bar {
+  background: #dce5eb;
+}
+
+.heirloom .transfer progress:not(:indeterminate)::-webkit-progress-value {
+  background: #405f78;
+}
+
+.heirloom .transfer progress:not(:indeterminate)::-moz-progress-bar {
+  background: #405f78;
+}

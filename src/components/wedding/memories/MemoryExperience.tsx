@@ -106,6 +106,7 @@ import { MemoryGroomHome } from "./MemoryGroomHome";
 import { MemoryGuestNav } from "./MemoryGuestNav";
 import { MemoryHomeUploadStatus } from "./MemoryHomeUploadStatus";
 import { MemoryGuestPanel } from "./MemoryGuestPanel";
+import { MemoryGroomUploadSheet } from "./MemoryGroomUploadSheet";
 import {
   ContributionActions,
   ContributionPrimary,
@@ -1558,6 +1559,23 @@ export function MemoryExperience({
         confirmedPhotoCount === 1 ? "photo" : "photos"
       } shared in the gallery.`
     : "";
+  const uploadInput = (
+    <input
+      ref={uploadInputRef}
+      type="file"
+      accept="image/jpeg,image/png,image/webp"
+      hidden
+      multiple
+      onChange={(event) => {
+        const files = Array.from(event.currentTarget.files ?? []);
+        event.currentTarget.value = "";
+        void processFiles(files);
+      }}
+    />
+  );
+  const groomUpload = guestPanel === "upload" && event.theme === "songket";
+  const showGuestPanel =
+    guestPanel === "identity" || (guestPanel === "upload" && !groomUpload);
   const pageTitle = `${
     isAlbum
       ? "My album"
@@ -1920,7 +1938,26 @@ export function MemoryExperience({
         }
       />
       {photoViewer.viewer}
-      {(guestPanel === "identity" || guestPanel === "upload") && (
+      {groomUpload && (
+        <MemoryGroomUploadSheet
+          backgroundRef={mainRef}
+          returnFocusRef={surfaceTriggerRef}
+          fontClassName={weddingFonts.memory}
+          visibility={photoVisibility}
+          quotaState={quotaState}
+          remaining={remainingPhotos}
+          photoLimit={PHOTO_LIMIT}
+          adding={addingFiles}
+          success={photoSuccess}
+          error={isGallery ? guestFacingGalleryError(error) : error}
+          onChoose={() => uploadInputRef.current?.click()}
+          onViewAlbum={openAlbumUploads}
+          onClose={closeGuestPanel}
+        >
+          {uploadInput}
+        </MemoryGroomUploadSheet>
+      )}
+      {showGuestPanel && (
         <MemoryGuestPanel
           theme={event.theme}
           title={guestPanel === "identity" ? "Add your name" : "Upload photos"}
@@ -1991,18 +2028,7 @@ export function MemoryExperience({
                 <Upload size={17} aria-hidden="true" />
                 {addingFiles ? "Adding photos…" : "Choose photos"}
               </button>
-              <input
-                ref={uploadInputRef}
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                hidden
-                multiple
-                onChange={(event) => {
-                  const files = Array.from(event.currentTarget.files ?? []);
-                  event.currentTarget.value = "";
-                  void processFiles(files);
-                }}
-              />
+              {uploadInput}
               <button
                 type="button"
                 className={styles.secondary}
@@ -2171,6 +2197,8 @@ export function MemoryExperience({
       )}
       {protectingPhotos && !voicePanelOpen && (
         <MemoryPhotoUploadScreen
+          theme={event.theme}
+          fontClassName={weddingFonts.memory}
           preparing={preparingPhotos}
           jobs={activePhotoIds.map((id) => {
             const job = queue.find((row) => row.id === id);

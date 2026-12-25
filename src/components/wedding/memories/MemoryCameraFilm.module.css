@@ -75,10 +75,6 @@
   background: var(--camera-surface);
 }
 
-[data-memory-theme="songket"] .trigger {
-  box-shadow: inset 0 0 0 1px var(--camera-track);
-}
-
 .name,
 .description {
   display: block;
@@ -122,5 +118,70 @@
     max-height: min(66vh, calc(100vh - 138px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     max-height: min(66dvh, calc(100dvh - 138px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)));
     transform: translateY(-50%);
+  }
+}
+
+/* A slimmer pill inside the 44px target gives it room above and below. */
+[data-memory-theme="songket"] .trigger {
+  position: relative;
+  isolation: isolate;
+  border-radius: 999px;
+  background: none;
+}
+
+[data-memory-theme="songket"] .trigger::before {
+  position: absolute;
+  z-index: -1;
+  inset: 4px 0;
+  border: 1px solid var(--camera-control-border);
+  border-radius: inherit;
+  content: "";
+}
+
+[data-memory-theme="songket"] .trigger[aria-expanded="true"]::before {
+  background: var(--camera-surface);
+}
+
+[data-memory-theme="songket"] .trigger:focus-visible {
+  outline-offset: -4px;
+}
+
+[data-memory-theme="songket"] .panel {
+  padding: 6px;
+  border-radius: 16px;
+  background: var(--camera-surface);
+  scrollbar-color: var(--camera-muted) var(--camera-surface);
+}
+
+[data-memory-theme="songket"] .preset {
+  border-radius: 10px;
+}
+
+[data-memory-theme="songket"] .preset[aria-pressed="true"] {
+  background: var(--camera-selected);
+}
+
+@media (hover: hover) {
+  [data-memory-theme="songket"] .trigger:not(:disabled):hover {
+    background: none;
+  }
+
+  [data-memory-theme="songket"] .trigger:not(:disabled):hover::before {
+    background: var(--camera-surface);
+  }
+
+  [data-memory-theme="songket"] .preset:not(:disabled):hover {
+    background: var(--camera-selected);
+  }
+}
+
+@media (orientation: landscape) and (height <= 480px) {
+  [data-memory-theme="songket"] .trigger {
+    gap: 6px;
+    padding-inline: 8px;
+  }
+
+  [data-memory-theme="songket"] .trigger > svg:first-child {
+    display: none;
   }
 }

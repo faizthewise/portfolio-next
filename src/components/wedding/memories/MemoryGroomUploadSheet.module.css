@@ -1,0 +1,55 @@
+.body {
+  padding: 4px 16px max(18px, env(safe-area-inset-bottom));
+  overflow-wrap: anywhere;
+}
+
+.shots {
+  margin: 0;
+  color: var(--heirloom-muted);
+  font-size: 0.875rem;
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+.success,
+.error {
+  padding: 10px 14px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  margin: 14px 0 0;
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+.success {
+  background: var(--heirloom-mist);
+  color: var(--heirloom-ink);
+}
+
+.error {
+  border-color: #dcc58f;
+  background: #fdf8ec;
+  color: #7a4d0b;
+}
+
+.actions {
+  display: grid;
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.actions > button {
+  min-height: 48px;
+  border-radius: 14px;
+  font-size: 1rem;
+}
+
+.visibility {
+  margin: 14px 0 0;
+  color: var(--heirloom-muted);
+  font-size: 0.875rem;
+  line-height: 1.45;
+  text-align: center;
+  text-wrap: pretty;
+}

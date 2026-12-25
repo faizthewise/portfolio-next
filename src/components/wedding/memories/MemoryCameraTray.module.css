@@ -29,12 +29,6 @@
   box-shadow: 0 -1rem 3rem #0005;
 }
 
-[data-memory-theme="songket"] .draft-tray {
-  --camera-tray-accent: #411924;
-  --camera-tray-divider: #d4b98b;
-  --camera-tray-outline: #8b6836;
-}
-
 .draft-header {
   display: flex;
   align-items: center;
@@ -362,6 +356,231 @@
 
   .draft-full-preview,
   .draft-full-preview canvas {
+    max-height: 36dvh;
+  }
+}
+
+/* stylelint-disable no-descending-specificity -- Groom overrides follow the shared rules. */
+
+/* Serene Heirloom, the same light sheet as the upload sheet. */
+[data-memory-theme="songket"] .draft-backdrop {
+  background: rgb(31 40 48 / 62%);
+}
+
+[data-memory-theme="songket"] .draft-tray {
+  --camera-panel: #fdfdfc;
+  --camera-panel-ink: #263746;
+  --camera-tray-accent: #405f78;
+  --camera-tray-divider: #dce5eb;
+  --camera-tray-outline: #748a9b;
+
+  position: relative;
+  width: min(100%, 520px);
+  border: 0;
+  border-radius: 24px 24px 0 0;
+}
+
+[data-memory-theme="songket"] .draft-tray::before {
+  position: absolute;
+  top: 8px;
+  left: calc(50% - 18px);
+  width: 36px;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--camera-tray-divider);
+  content: "";
+}
+
+[data-memory-theme="songket"] .draft-header {
+  padding: 18px 16px 10px;
+  border-color: var(--camera-tray-divider);
+}
+
+[data-memory-theme="songket"] .draft-header h2 {
+  font-family: var(--memory-editorial, Georgia, serif);
+  font-size: min(1.625rem, 11vw);
+  font-weight: 600;
+  line-height: 1.2;
+}
+
+[data-memory-theme="songket"] .draft-header p,
+[data-memory-theme="songket"] .selected-draft > p,
+[data-memory-theme="songket"] .draft-body > p:not([role]) {
+  color: #566875;
+  opacity: 1;
+}
+
+[data-memory-theme="songket"] .draft-body > p:not([role]) {
+  margin-top: 10px;
+}
+
+[data-memory-theme="songket"] .tray-close {
+  border: 0;
+  color: var(--camera-tray-accent);
+}
+
+/* Pictures need not grow with the text, so the grid keeps its columns. */
+[data-memory-theme="songket"] .draft-grid {
+  grid-template-columns: repeat(auto-fill, minmax(84px, 1fr));
+}
+
+[data-memory-theme="songket"] .draft-card,
+[data-memory-theme="songket"] .upload-thumb {
+  border-radius: 8px;
+}
+
+[data-memory-theme="songket"] .draft-delete {
+  background: rgb(27 39 49 / 80%);
+}
+
+[data-memory-theme="songket"] .tray-button,
+[data-memory-theme="songket"] .tray-button-primary,
+[data-memory-theme="songket"] .tray-danger {
+  min-height: 48px;
+  flex: 1 1 9rem;
+  border-radius: 14px;
+  font-weight: 600;
+  transition: background-color 150ms ease;
+}
+
+[data-memory-theme="songket"] .tray-button {
+  background: #eaf2f8;
+  color: var(--camera-tray-accent);
+}
+
+[data-memory-theme="songket"] .tray-button:enabled:active {
+  background: #bcd5e7;
+}
+
+[data-memory-theme="songket"] .tray-button-primary:enabled:active {
+  background: #304b62;
+}
+
+[data-memory-theme="songket"] :is(.tray-button, .tray-button-primary):disabled {
+  border-color: #dce5eb;
+  background: #edf0f1;
+  color: #566875;
+  opacity: 1;
+}
+
+[data-memory-theme="songket"] .upload-queue {
+  gap: 0;
+}
+
+[data-memory-theme="songket"] .upload-queue h3,
+[data-memory-theme="songket"] .upload-offline {
+  margin-bottom: 6px;
+}
+
+/* Enlarged text moves under the picture instead of squeezing beside it. */
+[data-memory-theme="songket"] .upload-card {
+  display: flex;
+  flex-wrap: wrap;
+  padding: 8px 0;
+  border-width: 1px 0 0;
+  border-radius: 0;
+}
+
+[data-memory-theme="songket"] .upload-card[data-group="attention"] {
+  padding-inline: 8px;
+  border: 1px solid #dcc58f;
+  border-radius: 12px;
+  margin-bottom: 6px;
+  background: #fdf8ec;
+}
+
+[data-memory-theme="songket"]
+  .upload-card[data-group="attention"]
+  .upload-details
+  span {
+  color: #7a4d0b;
+  font-weight: 600;
+}
+
+[data-memory-theme="songket"] .upload-thumb {
+  width: 56px;
+  height: 56px;
+}
+
+[data-memory-theme="songket"] .upload-details {
+  flex: 1 1 8rem;
+}
+
+[data-memory-theme="songket"] .upload-thumb .photo-placeholder {
+  min-height: 0;
+}
+
+[data-memory-theme="songket"] .upload-card > .tray-button {
+  min-height: 44px;
+  flex: none;
+  margin-inline-start: auto;
+  border-radius: 12px;
+  background: #fff;
+}
+
+[data-memory-theme="songket"] .upload-details p {
+  margin: 0;
+  color: #566875;
+}
+
+[data-memory-theme="songket"] .upload-details .upload-error {
+  color: #7a4d0b;
+}
+
+[data-memory-theme="songket"] .upload-details progress {
+  height: 6px;
+}
+
+[data-memory-theme="songket"] .upload-details progress:not(:indeterminate) {
+  overflow: hidden;
+  border: 0;
+  border-radius: 4px;
+  appearance: none;
+  background: #dce5eb;
+}
+
+[data-memory-theme="songket"]
+  .upload-details
+  progress:not(:indeterminate)::-webkit-progress-bar {
+  background: #dce5eb;
+}
+
+[data-memory-theme="songket"]
+  .upload-details
+  progress:not(:indeterminate)::-webkit-progress-value {
+  background: #405f78;
+}
+
+[data-memory-theme="songket"]
+  .upload-details
+  progress:not(:indeterminate)::-moz-progress-bar {
+  background: #405f78;
+}
+
+[data-memory-theme="songket"] :is(.tray-error, .tray-status) {
+  padding: 10px 14px;
+  border: 1px solid #dcc58f;
+  border-radius: 12px;
+  background: #fdf8ec;
+  color: #7a4d0b;
+}
+
+[data-memory-theme="songket"] .tray-status {
+  border-color: #eaf2f8;
+  background: #eaf2f8;
+  color: #263746;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-memory-theme="songket"]
+    :is(.tray-button, .tray-button-primary, .tray-danger) {
+    transition: none;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 500px) {
+  /* Keeps the photo inside its box, clear of the note below it. */
+  [data-memory-theme="songket"] .draft-full-preview canvas:not([hidden]) {
     max-height: 36dvh;
   }
 }

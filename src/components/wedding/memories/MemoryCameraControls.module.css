@@ -22,16 +22,19 @@
 }
 
 .screen[data-memory-theme="songket"] {
-  --camera-background: #241019;
-  --camera-surface: #411924;
-  --camera-text: #fff9ed;
-  --camera-muted: #e4cdbf;
-  --camera-accent: #e8d4a1;
-  --camera-brand: #572330;
-  --camera-track: #795659;
-  --camera-panel: #fff9ed;
-  --camera-panel-ink: #45252c;
-  --camera-shutter-ring: var(--camera-accent);
+  --camera-stage: #101112;
+  --camera-background: #1b2731;
+  --camera-surface: #2c3e4d;
+  --camera-selected: #3b5266;
+  --camera-text: #faf9f6;
+  --camera-muted: #c3d0da;
+  --camera-accent: #bcd5e7;
+  --camera-brand: #405f78;
+  --camera-track: #4f6373;
+  --camera-control-border: #748a9b;
+  --camera-shutter-ring: #e8ddc8;
+
+  font-family: "DM Sans", system-ui, sans-serif;
 }
 
 .dialog,
@@ -389,3 +392,162 @@
   opacity: 0.45;
 }
 
+/* stylelint-disable no-descending-specificity -- Groom overrides follow the shared rules. */
+
+/*
+ * Serene Heirloom. The toolbar and deck keep their height, since the captured
+ * photo takes its shape from the stage, so controls move by relative offsets.
+ */
+[data-memory-theme="songket"] .icon-button {
+  background: var(--camera-surface);
+}
+
+[data-memory-theme="songket"] .allowance {
+  gap: 4px;
+}
+
+[data-memory-theme="songket"] .segments {
+  width: min(100%, 168px);
+  gap: 3px;
+}
+
+[data-memory-theme="songket"] .segments span {
+  width: auto;
+  height: 4px;
+  flex: 1 1 0;
+  border-radius: 2px;
+}
+
+[data-memory-theme="songket"] .deck {
+  /* The shared centre line, raised when enlarged text needs room below it. */
+  --deck-line: min(4px, calc(19px - 0.9rem));
+}
+
+[data-memory-theme="songket"] .film {
+  position: relative;
+  z-index: 1;
+  top: 5px;
+}
+
+[data-memory-theme="songket"] .photo-button {
+  position: relative;
+  top: calc(var(--deck-line) + 2px + 0.45rem);
+
+  /* A wrapped label would deepen the deck and shrink the stage. */
+  white-space: nowrap;
+}
+
+[data-memory-theme="songket"] .thumbnail {
+  width: 48px;
+  height: 48px;
+  margin-block: 1px;
+  border-color: var(--camera-control-border);
+  border-radius: 14px;
+}
+
+[data-memory-theme="songket"] .thumbnail img {
+  border-radius: 13px;
+}
+
+[data-memory-theme="songket"] .shutter {
+  position: relative;
+  top: max(2px, var(--deck-line));
+}
+
+[data-memory-theme="songket"] .switch-button {
+  position: relative;
+  top: var(--deck-line);
+  box-sizing: border-box;
+  width: 48px;
+  height: 48px;
+  border: 1px solid var(--camera-control-border);
+  border-radius: 14px;
+}
+
+[data-memory-theme="songket"] .state-overlay[data-exhausted="true"] {
+  background: color-mix(in srgb, var(--camera-background) 90%, transparent);
+}
+
+[data-memory-theme="songket"] .state-title {
+  font-family: var(--memory-editorial, Georgia, serif);
+  font-size: min(1.5rem, 11vw);
+  line-height: 1.2;
+}
+
+[data-memory-theme="songket"] .state-actions {
+  gap: 8px;
+}
+
+[data-memory-theme="songket"] .state-panel .state-actions {
+  margin-top: 8px;
+}
+
+[data-memory-theme="songket"] .feedback[data-recoverable="true"] {
+  padding: 12px;
+  border-radius: 16px;
+}
+
+[data-memory-theme="songket"] .state-actions button {
+  min-height: 48px;
+  padding-inline: 18px;
+  border: 1px solid var(--camera-control-border);
+  border-radius: 14px;
+  background: var(--camera-background);
+}
+
+[data-memory-theme="songket"] .state-actions button:first-child {
+  border-color: var(--camera-text);
+  background: var(--camera-text);
+  color: #263746;
+}
+
+@media (height <= 590px) {
+  [data-memory-theme="songket"] .deck {
+    /* Raised so the label clears the bottom of the screen. */
+    --deck-line: min(-5px, calc(9.5px - 0.9rem));
+  }
+
+  [data-memory-theme="songket"] .film {
+    top: 0;
+  }
+
+  [data-memory-theme="songket"] .shutter {
+    top: max(-5px, var(--deck-line));
+    width: 64px;
+    height: 64px;
+  }
+
+  [data-memory-theme="songket"] .thumbnail {
+    width: 44px;
+    height: 44px;
+    margin-block: 3px;
+  }
+
+  [data-memory-theme="songket"] .switch-button {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+@media (orientation: landscape) and (height <= 480px) {
+  [data-memory-theme="songket"] .film,
+  [data-memory-theme="songket"] .photo-button,
+  [data-memory-theme="songket"] .shutter {
+    top: 0;
+  }
+
+  [data-memory-theme="songket"] .shutter {
+    width: 68px;
+    height: 68px;
+  }
+
+  /* Wider than the column's padding box, so the film pill fits on one line. */
+  [data-memory-theme="songket"] .film {
+    width: calc(100% + 12px);
+  }
+
+  /* Level with the photo tile, not with the tile and its label. */
+  [data-memory-theme="songket"] .switch-button {
+    top: calc(-2px - 0.45rem);
+  }
+}

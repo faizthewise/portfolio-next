@@ -217,7 +217,11 @@ export function MemoryCameraTray({
                   online
                 );
                 return (
-                  <article className={styles["upload-card"]} key={job.id}>
+                  <article
+                    className={styles["upload-card"]}
+                    data-group={presentation.group}
+                    key={job.id}
+                  >
                     <div className={styles["upload-thumb"]}>
                       <UploadJobThumbnail job={job} />
                     </div>

@@ -3,9 +3,13 @@ import { createPortal } from "react-dom";
 import styles from "./MemoryPhotoUploadScreen.module.css";
 
 export function MemoryPhotoUploadScreen({
+  theme,
+  fontClassName,
   preparing,
   jobs,
 }: {
+  theme: "garden" | "songket";
+  fontClassName: string;
   preparing: boolean;
   jobs: { id: string; status: string; percent?: number }[];
 }) {
@@ -59,7 +63,11 @@ export function MemoryPhotoUploadScreen({
   return createPortal(
     <dialog
       ref={dialog}
-      className={styles.screen}
+      className={
+        theme === "songket"
+          ? `${styles.screen} ${styles.heirloom} ${fontClassName}`
+          : styles.screen
+      }
       aria-labelledby="memory-photo-upload-title"
       aria-describedby="memory-photo-upload-instruction"
       onCancel={(event) => event.preventDefault()}
